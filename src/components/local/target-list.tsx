@@ -37,7 +37,7 @@ export function TargetList() {
 		return (
 			<div className="rounded-lg border border-dashed border-line p-8">
 				<p className="font-semibold">Belum ada target</p>
-				<p className="mt-1 max-w-md text-muted">Jalankan aplikasimu di laptop, lalu tambahkan alamatnya di sini.</p>
+				<p className="mt-1 max-w-md text-muted">Tambahkan API milikmu, yang sudah online atau yang berjalan di laptop.</p>
 				<Link href="/local/new" className={`mt-5 ${linkButton}`}>
 					Tambah target
 				</Link>

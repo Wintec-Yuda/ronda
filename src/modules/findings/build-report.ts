@@ -1,5 +1,5 @@
 import type { CheckResult } from "@/modules/check/types";
-import { getFinding } from "./findings";
+import { getFinding, SEVERITY_LABELS } from "./findings";
 
 /** Laporan untuk ditempel ke AI. Hanya alamat dan jenis temuan, tanpa isi data atau token. */
 export function buildReport(target: string, results: CheckResult[]): string {
@@ -8,7 +8,10 @@ export function buildReport(target: string, results: CheckResult[]): string {
 	const lines = [`Hasil pemeriksaan akses API: ${target}`, ""];
 	if (leaks.length > 0) {
 		lines.push("Bocor, perbaiki semuanya:");
-		for (const { label, findings } of leaks) for (const { slug, detail } of findings) lines.push(`- ${label}: ${getFinding(slug)?.title}. ${detail}.`);
+		for (const { label, findings } of leaks) for (const { slug, detail } of findings) {
+			const guide = getFinding(slug);
+			lines.push(`- [${SEVERITY_LABELS[guide?.severity ?? "medium"]}] ${label}: ${guide?.title}. ${detail}.`);
+		}
 		lines.push("");
 	}
 	if (unclear.length > 0) {

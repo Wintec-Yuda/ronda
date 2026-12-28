@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { countVerdicts, runChecks } from "../check/run-checks";
 import type { CheckRequest } from "../check/types";
-import { createShop, SHOP_ENDPOINTS, SHOP_LOGIN, type ShopVersion } from "./shop";
+import { createShop, SHOP_ACCOUNTS, SHOP_ENDPOINTS, SHOP_LOGIN, type ShopVersion } from "./shop";
 
 async function check(version: ShopVersion) {
 	const shop = createShop(version);
 	const requests: CheckRequest[] = [];
 	const results = await runChecks(
-		{ endpoints: SHOP_ENDPOINTS, login: SHOP_LOGIN, personas: ["ani", "budi", "guest"] },
+		{ endpoints: SHOP_ENDPOINTS, login: SHOP_LOGIN, accounts: SHOP_ACCOUNTS },
 		{ send: (request) => (requests.push(request), shop.send(request)) },
 	);
 	return { results, requests };
@@ -37,7 +37,7 @@ describe("Toko Contoh", () => {
 	it("versi aman tetap bersih tanpa bantuan penanda, kecuali yang memang butuh", async () => {
 		const shop = createShop("safe");
 		const endpoints = SHOP_ENDPOINTS.map((endpoint) => ({ ...endpoint, markers: undefined }));
-		const results = await runChecks({ endpoints, personas: ["ani", "budi", "guest"] }, { send: shop.send });
+		const results = await runChecks({ endpoints, accounts: SHOP_ACCOUNTS }, { send: shop.send });
 		expect(countVerdicts(results).leaky).toBe(0);
 	});
 

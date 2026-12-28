@@ -1,34 +1,53 @@
 # Ronda
 
-Siapa bisa melihat data siapa di API-mu? Ronda membuka alamat yang sama sebagai Ani, Budi, dan tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.
+Siapa bisa melihat data siapa di API-mu? Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.
 
-- **Versi online**: memeriksa API toko contoh, langsung di browser. Tidak meminta alamat atau token.
-- **Versi laptop**: memeriksa API milikmu yang berjalan di laptop yang sama.
+Yang dicari: data orang lain terbuka, tamu masuk tanpa login, kolom rahasia ikut terkirim, izin situs lain terlalu longgar, login tanpa batas percobaan, dan pesan error yang membuka isi server.
 
-## Memeriksa aplikasimu
+- **Demo**: memeriksa API toko contoh, langsung di browser. Tidak meminta alamat atau token.
+- **Mode laptop**: memeriksa API milikmu, yang lokal maupun yang online.
 
-1. Jalankan aplikasimu di laptop dengan dua akun uji.
-2. Nyalakan Ronda, lalu buka http://127.0.0.1:3600/local
+## Memeriksa API-mu
+
+1. Pasang dan nyalakan, lalu buka http://127.0.0.1:3600/local
+
+   ```bash
+   npm install
+   ```
 
    ```bash
    npm run local
    ```
 
-3. Tambah target dan isi token Ani dan Budi. Token disalin dari tab Network di browser setelah masuk.
-4. Isi alamatnya. Kalau banyak, pakai **Impor daftar dari AI**: salin prompt, tempel ke AI yang bisa membaca kodemu, lalu tempel jawabannya.
-5. Klik **Periksa**. Kalau ada yang bocor, klik **Salin laporan untuk AI**, perbaiki, lalu periksa lagi.
+2. Tambah target, misalnya `http://localhost:3000` atau `https://api.domainmu.com`. API online perlu dipasangi satu file kecil dulu, sebagai bukti bahwa itu milikmu.
+3. Tambah akun uji, sebaiknya dua, dengan nama bebas. Tokennya disalin dari tab Network di browser setelah masuk.
+4. Isi alamatnya dan siapa yang boleh melihat. Bisa diketik, diimpor dari OpenAPI, atau disusun AI.
+5. Klik **Periksa**. Kalau ada yang bocor, perbaiki, lalu periksa lagi.
 
 Token dan hasil ada di folder `.ronda/`, tidak masuk git.
 
-Belum punya aplikasi untuk dicoba? Jalankan toko contoh sebagai server sungguhan. Token ujinya tampil di terminal.
+Belum punya API untuk dicoba? Jalankan toko contoh sebagai server sungguhan. Token ujinya tampil di terminal.
 
 ```bash
 npm run shop -- leaky 3700
 ```
 
+## Dibantu AI (opsional)
+
+AI menyusun rencana dari dokumentasimu, kamu menyetujui, Ronda memeriksa, lalu AI menjelaskan hasilnya. Bocor atau tidaknya selalu diputuskan oleh kode, bukan AI.
+
+Buat file `.env.local`, isi key dari [Google AI Studio](https://aistudio.google.com/apikey), lalu nyalakan ulang:
+
+```
+GEMINI_API_KEY=
+```
+
+Teks yang kamu tempel, nama akun uji, dan ringkasan hasil dikirim ke Gemini. Token akun dan isi balasan API tidak ikut. Di paket gratis, Google boleh memakai yang dikirim untuk mengembangkan produknya.
+
 ## Batasnya
 
-- Hanya server di laptop yang sama. Situs di internet ditolak.
+- Hanya untuk API milikmu, atau yang kamu diizinkan mengujinya.
+- API online hanya dibaca (GET), pelan, dan tanpa percobaan login berulang.
 - Hanya alamat yang membaca data. Aksi yang mengubah data, GraphQL, halaman web, dan APK tidak diperiksa.
 - Hasil bersih berarti alamat di daftarmu sesuai aturannya, bukan berarti seluruh aplikasi aman.
 

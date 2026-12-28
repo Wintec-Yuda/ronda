@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
+import { type Account, GUEST, nameOf } from "@/modules/check/types";
 import { parseInput, Problem } from "@/shared/problem";
-import { toLocalBaseUrl } from "./local-url";
-import { readSecrets, readTargets, updateSecrets, updateTargets } from "./target.repository";
-import { type EndpointInput, endpointSchema, MAX_ENDPOINTS, type SecretStatus, type secretsSchema, type StoredEndpoint, type Target, type targetPatchSchema } from "./target.schema";
+import { isOnlineTarget } from "./proof-url";
+import { toBaseUrl } from "./target-url";
+import { newProof, readSecrets, readTargets, removeSecrets, updateSecrets, updateTargets } from "./target.repository";
+import { type accountPatchSchema, type accountSchema, type Credential, type EndpointInput, endpointSchema, MAX_ACCOUNTS, MAX_ENDPOINTS, type SecretStatus, type StoredEndpoint, type Target, type targetPatchSchema } from "./target.schema";
 
 const RISKY_PATH = /cron|reset|delete|remove|logout|log-out|sign-?out|hapus|keluar/i;
 
@@ -28,19 +30,27 @@ function rejectSameUrl(targets: Target[], baseUrl: string, ownId?: string) {
 }
 
 export function createTarget(input: { name: string; baseUrl: string }, ownHost: string | null): Promise<Target> {
-	const baseUrl = toLocalBaseUrl(input.baseUrl, ownHost);
+	const baseUrl = toBaseUrl(input.baseUrl, ownHost);
 	return updateTargets((targets) => {
 		rejectSameUrl(targets, baseUrl);
-		const target: Target = { id: randomUUID(), name: input.name, baseUrl, login: null, createdAt: new Date().toISOString(), endpoints: [] };
+		const target: Target = { id: randomUUID(), name: input.name, baseUrl, login: null, createdAt: new Date().toISOString(), accounts: [], proof: newProof(), endpoints: [] };
 		targets.push(target);
 		return target;
 	});
 }
 
 export function updateTarget(id: string, input: z.infer<typeof targetPatchSchema>, ownHost: string | null): Promise<Target> {
-	const baseUrl = input.baseUrl === undefined ? undefined : toLocalBaseUrl(input.baseUrl, ownHost);
+	const baseUrl = input.baseUrl === undefined ? undefined : toBaseUrl(input.baseUrl, ownHost);
 	return change(id, (target, all) => {
 		if (baseUrl) rejectSameUrl(all, baseUrl, id);
+		const next = baseUrl ?? target.baseUrl;
+		const login = input.login === undefined ? target.login : input.login;
+		if (isOnlineTarget(next)) {
+			if (input.login) throw new Problem("online_read_only", { "login.path": "Percobaan login hanya untuk server lokal" });
+			if (login || target.endpoints.some(({ method }) => method === "POST")) throw new Problem("online_read_only", { baseUrl: "Hapus dulu alamat POST dan pengaturan login. API online hanya boleh dibaca" });
+		}
+		// Bukti berlaku untuk satu server, jadi pindah server berarti membuktikan ulang.
+		if (new URL(next).origin !== new URL(target.baseUrl).origin) target.proof = newProof();
 		if (input.name) target.name = input.name;
 		if (baseUrl) target.baseUrl = baseUrl;
 		if (input.login !== undefined) target.login = input.login;
@@ -51,28 +61,32 @@ export function updateTarget(id: string, input: z.infer<typeof targetPatchSchema
 export async function deleteTarget(id: string): Promise<void> {
 	await getTarget(id);
 	// Token dihapus lebih dulu, supaya tidak tertinggal kalau langkah berikutnya gagal.
-	await deleteSecrets(id);
+	await removeSecrets(id);
 	await change(id, (target, all) => void all.splice(all.indexOf(target), 1));
 }
 
-function toEndpoint(id: string, input: EndpointInput): StoredEndpoint {
+function toEndpoint(id: string, input: EndpointInput, { accounts, baseUrl }: Pick<Target, "accounts" | "baseUrl">): StoredEndpoint {
 	const { method, path, allowed } = input;
+	if (method === "POST" && isOnlineTarget(baseUrl)) throw new Problem("online_read_only", { path: "API online hanya diperiksa dengan GET" });
+	const unknown = [...allowed, ...Object.keys(input.markers ?? {})].find((persona) => persona !== GUEST && !accounts.some((account) => account.id === persona));
+	if (unknown) throw new Problem("validation_failed", { allowed: `Akun "${unknown}" tidak ada di target ini` });
 	if ((method === "POST" || RISKY_PATH.test(path)) && !input.confirmedSafe) {
 		throw new Problem("confirm_safe_needed", { confirmedSafe: "Centang dulu kalau alamat ini memang hanya membaca data" });
 	}
 	const usesId = `${path}${input.body ?? ""}`.includes("{id}");
-	const markers = { ani: input.markers?.ani || undefined, budi: input.markers?.budi || undefined };
+	const markers = Object.fromEntries(Object.entries(input.markers ?? {}).filter(([persona, value]) => value && persona !== GUEST));
 	return { id, method, path, body: input.body || undefined, sampleId: usesId ? input.sampleId : undefined, allowed: [...new Set(allowed)], markers, confirmedSafe: input.confirmedSafe ?? false };
 }
 
 const keyOf = ({ method, path, body, sampleId }: StoredEndpoint) => JSON.stringify([method, path, body, sampleId]);
 
 export function saveEndpoint(targetId: string, input: EndpointInput, endpointId?: string): Promise<StoredEndpoint> {
-	return change(targetId, ({ endpoints }) => {
+	return change(targetId, (target) => {
+		const { endpoints } = target;
 		const index = endpoints.findIndex((item) => item.id === endpointId);
 		if (endpointId && index < 0) throw new Problem("not_found");
 		if (!endpointId && endpoints.length >= MAX_ENDPOINTS) throw new Problem("validation_failed", { path: `Maksimal ${MAX_ENDPOINTS} alamat per target` });
-		const endpoint = toEndpoint(endpointId ?? randomUUID(), input);
+		const endpoint = toEndpoint(endpointId ?? randomUUID(), input, target);
 		if (endpoints.some((item) => item.id !== endpoint.id && keyOf(item) === keyOf(endpoint))) throw new Problem("duplicate_endpoint", { path: "Alamat ini sudah ada" });
 		if (index < 0) endpoints.push(endpoint);
 		else endpoints[index] = endpoint;
@@ -80,13 +94,24 @@ export function saveEndpoint(targetId: string, input: EndpointInput, endpointId?
 	});
 }
 
+/** Daftar dari AI menyebut akun dengan namanya, jadi nama dan id sama-sama diterima. */
+function useAccountIds(input: EndpointInput, accounts: Account[]): EndpointInput {
+	const toId = (value: string) => {
+		const wanted = value.trim().toLowerCase();
+		if (wanted === GUEST || wanted === "tamu") return GUEST;
+		return (accounts.find(({ name }) => name.toLowerCase() === wanted) ?? accounts.find(({ id }) => id === wanted))?.id ?? value;
+	};
+	return { ...input, allowed: input.allowed.map(toId), markers: Object.fromEntries(Object.entries(input.markers ?? {}).map(([name, value]) => [toId(name), value])) };
+}
+
 /** Semua masuk atau tidak sama sekali. Yang sudah ada dilewati. */
-export function importEndpoints(targetId: string, rows: unknown[], confirmedSafe: boolean): Promise<{ added: number; skipped: number }> {
+export async function importEndpoints(targetId: string, rows: unknown[], confirmedSafe: boolean): Promise<{ added: number; skipped: number }> {
+	const target = await getTarget(targetId);
 	const errors: Record<string, string> = {};
 	const parsed = rows.flatMap((row, index) => {
 		try {
 			// Kepastian "hanya membaca" datang dari centang pemilik, bukan dari isi daftar yang ditulis AI.
-			return [toEndpoint(randomUUID(), { ...parseInput(endpointSchema, row), confirmedSafe })];
+			return [toEndpoint(randomUUID(), { ...useAccountIds(parseInput(endpointSchema, row), target.accounts), confirmedSafe }, target)];
 		} catch (error) {
 			if (!(error instanceof Problem)) throw error;
 			const [field, message] = Object.entries(error.errors ?? {})[0] ?? ["", "tidak bisa dibaca"];
@@ -114,26 +139,77 @@ export function deleteEndpoint(targetId: string, endpointId: string): Promise<vo
 }
 
 export async function getSecretStatus(targetId: string): Promise<SecretStatus> {
-	const { ani, budi, admin, shared } = await readSecrets(targetId);
-	return { ani: Boolean(ani), budi: Boolean(budi), admin: Boolean(admin), shared: Boolean(shared) };
+	const { accounts, shared } = await readSecrets(targetId);
+	return { shared: Boolean(shared), accounts: Object.fromEntries(Object.keys(accounts).map((id) => [id, true])) };
 }
 
-/** Yang tidak dikirim tidak berubah. null berarti dihapus. */
-export async function saveSecrets(targetId: string, input: z.infer<typeof secretsSchema>): Promise<void> {
+export async function saveSharedHeader(targetId: string, shared: Credential | null): Promise<void> {
 	await getTarget(targetId);
-	await updateSecrets((file) => {
-		const secrets = (file[targetId] ??= {});
-		for (const name of ["ani", "budi", "admin", "shared"] as const) {
-			const value = input[name];
-			if (value === null) delete secrets[name];
-			else if (value) secrets[name] = value;
-		}
+	await updateSecrets(targetId, (secrets) => void (secrets.shared = shared ?? undefined));
+}
+
+function rejectSameName(accounts: Account[], name: string, ownId?: string) {
+	const wanted = name.toLowerCase();
+	if ([GUEST, "tamu"].includes(wanted)) throw new Problem("validation_failed", { name: "Tamu sudah selalu ikut diperiksa" });
+	if (accounts.some((account) => account.id !== ownId && account.name.toLowerCase() === wanted)) throw new Problem("validation_failed", { name: "Nama ini sudah dipakai" });
+}
+
+/** Id dibuat dari namanya supaya mudah dibaca di file, dan tidak berubah walau namanya diganti. */
+function toAccountId(name: string, accounts: Account[]): string {
+	const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "akun";
+	const isTaken = (id: string) => id === GUEST || accounts.some((account) => account.id === id);
+	let id = base;
+	for (let count = 2; isTaken(id); count++) id = `${base}-${count}`;
+	return id;
+}
+
+export async function addAccount(targetId: string, { name, seesAll, credential }: z.infer<typeof accountSchema>): Promise<Account> {
+	const account = await change(targetId, ({ accounts }) => {
+		if (accounts.length >= MAX_ACCOUNTS) throw new Problem("validation_failed", { name: `Maksimal ${MAX_ACCOUNTS} akun per target` });
+		rejectSameName(accounts, name);
+		const added: Account = { id: toAccountId(name, accounts), name, seesAll: seesAll || undefined };
+		accounts.push(added);
+		return added;
 	});
+	await updateSecrets(targetId, (secrets) => void (secrets.accounts[account.id] = credential));
+	return account;
 }
 
-export async function deleteSecrets(targetId: string): Promise<void> {
-	await getTarget(targetId);
-	await updateSecrets((file) => void delete file[targetId]);
+export async function updateAccount(targetId: string, accountId: string, { name, seesAll, credential }: z.infer<typeof accountPatchSchema>): Promise<Account> {
+	const account = await change(targetId, ({ accounts }) => {
+		const found = accounts.find(({ id }) => id === accountId);
+		if (!found) throw new Problem("not_found");
+		if (name) {
+			rejectSameName(accounts, name, accountId);
+			found.name = name;
+		}
+		if (seesAll !== undefined) found.seesAll = seesAll || undefined;
+		return found;
+	});
+	if (credential) await updateSecrets(targetId, (secrets) => void (secrets.accounts[accountId] = credential));
+	return account;
+}
+
+export async function deleteAccount(targetId: string, accountId: string): Promise<void> {
+	await change(targetId, ({ accounts, endpoints }) => {
+		const index = accounts.findIndex(({ id }) => id === accountId);
+		if (index < 0) throw new Problem("not_found");
+		const only = endpoints.filter(({ allowed }) => allowed.length === 1 && allowed[0] === accountId);
+		if (only.length > 0) throw new Problem("account_in_use", undefined, `Ada ${only.length} alamat yang hanya boleh dilihat ${nameOf(accounts, accountId)}. Ubah atau hapus alamat itu dulu.`);
+		for (const endpoint of endpoints) {
+			endpoint.allowed = endpoint.allowed.filter((id) => id !== accountId);
+			delete endpoint.markers?.[accountId];
+		}
+		accounts.splice(index, 1);
+	});
+	await updateSecrets(targetId, (secrets) => void delete secrets.accounts[accountId]);
+}
+
+export function markProven(targetId: string, isProven: boolean): Promise<Target> {
+	return change(targetId, (target) => {
+		target.proof.verifiedAt = isProven ? new Date().toISOString() : null;
+		return target;
+	});
 }
 
 export { readSecrets as readSecretsForRun };

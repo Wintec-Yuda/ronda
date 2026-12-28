@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
 	poweredByHeader: false,
+	// LangGraph memuat paket opsional yang tidak dipasang, jadi dijalankan langsung oleh Node tanpa dibungkus.
+	serverExternalPackages: ["@langchain/langgraph", "@langchain/core", "@langchain/google-genai"],
 	turbopack: {
 		rules: {
 			"*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },

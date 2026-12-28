@@ -1,3 +1,4 @@
+import { closeAssistant } from "@/modules/assistant/assistant.service";
 import { assertNotRunning, forgetRuns } from "@/modules/run/run.service";
 import { targetPatchSchema } from "@/modules/target/target.schema";
 import { deleteTarget, getSecretStatus, getTarget, updateTarget } from "@/modules/target/target.service";
@@ -16,6 +17,7 @@ export const PATCH = localRoute<Params>(async (request, { id }) => {
 
 export const DELETE = localRoute<Params>(async (_request, { id }) => {
 	assertNotRunning(id);
+	await closeAssistant(id);
 	await deleteTarget(id);
 	await forgetRuns(id);
 });

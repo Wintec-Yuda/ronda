@@ -3,12 +3,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { runChecks } from "@/modules/check/run-checks";
-import { type CheckResult, type Persona, PERSONA_LABELS } from "@/modules/check/types";
-import { createShop, SHOP_ENDPOINTS, SHOP_LOGIN, type ShopVersion } from "@/modules/sample-shop/shop";
+import { type CheckResult, nameOf } from "@/modules/check/types";
+import { createShop, SHOP_ACCOUNTS, SHOP_ENDPOINTS, SHOP_LOGIN, type ShopVersion } from "@/modules/sample-shop/shop";
 import { Results } from "./results";
 import { Button } from "./ui";
 
-const PERSONAS: Persona[] = ["ani", "budi", "guest"];
 const VERSIONS: { value: ShopVersion; label: string; note: string }[] = [
 	{ value: "leaky", label: "Versi bocor", note: "Lima celah sengaja dipasang." },
 	{ value: "safe", label: "Versi aman", note: "Celahnya sudah ditutup." },
@@ -27,7 +26,7 @@ export function Demo() {
 	return <DemoView key={version} version={version} checked={checked} onVersion={(next) => go(next, false)} onChecked={() => go(version, true)} />;
 }
 
-const checkShop = (version: ShopVersion) => runChecks({ endpoints: SHOP_ENDPOINTS, login: SHOP_LOGIN, personas: PERSONAS }, { send: createShop(version).send });
+const checkShop = (version: ShopVersion) => runChecks({ endpoints: SHOP_ENDPOINTS, login: SHOP_LOGIN, accounts: SHOP_ACCOUNTS }, { send: createShop(version).send });
 
 type ViewProps = { version: ShopVersion; checked: boolean; onVersion: (version: ShopVersion) => void; onChecked: () => void };
 
@@ -63,7 +62,7 @@ function DemoView({ version, checked, onVersion, onChecked }: ViewProps) {
 	return (
 		<div>
 			<fieldset>
-				<legend className="text-lg font-semibold">Pilih Toko Contoh</legend>
+				<legend className="text-lg font-semibold">Coba di API contoh</legend>
 				<div className="mt-3 grid gap-3 sm:grid-cols-2">
 					{VERSIONS.map(({ value, label, note }) => (
 						<label key={value} className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4 has-checked:border-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
@@ -90,7 +89,7 @@ function DemoView({ version, checked, onVersion, onChecked }: ViewProps) {
 				)}
 			</div>
 
-			<div className="mt-10">{results ? <Results results={results} personas={PERSONAS} target={`Toko Contoh, ${version === "safe" ? "versi aman" : "versi bocor"}`} /> : <Rules />}</div>
+			<div className="mt-10">{results ? <Results results={results} accounts={SHOP_ACCOUNTS} target={`Toko Contoh, ${version === "safe" ? "versi aman" : "versi bocor"}`} /> : <Rules />}</div>
 		</div>
 	);
 }
@@ -106,7 +105,7 @@ function Rules() {
 					<li key={id} className="grid gap-x-4 gap-y-0.5 px-4 py-3 text-sm sm:grid-cols-[11rem_1fr_auto]">
 						<span className="font-mono">{path.replace("{id}", sampleId ?? "")}</span>
 						<span className="text-muted">{note}</span>
-						<span className="font-medium">{allowed.length === PERSONAS.length ? "Semua orang" : allowed.map((persona) => PERSONA_LABELS[persona]).join(", ")}</span>
+						<span className="font-medium">{allowed.length > SHOP_ACCOUNTS.length ? "Semua orang" : allowed.map((persona) => nameOf(SHOP_ACCOUNTS, persona)).join(", ")}</span>
 					</li>
 				))}
 			</ul>

@@ -28,7 +28,7 @@ export function TargetForm({ target, disabled, onSaved }: { target?: Target; dis
 			}}
 		>
 			<Field id="name" name="name" label="Nama" defaultValue={target?.name} placeholder="Toko Kopi" error={errors.name} />
-			<Field id="baseUrl" name="baseUrl" label="Alamat server" mono inputMode="url" defaultValue={target?.baseUrl} placeholder="http://localhost:3000" hint="Hanya server yang berjalan di laptop ini." error={errors.baseUrl} />
+			<Field id="baseUrl" name="baseUrl" label="Alamat server" mono inputMode="url" defaultValue={target?.baseUrl} placeholder="https://api.example.com" hint="Server milikmu sendiri, online atau lokal seperti http://localhost:3000." error={errors.baseUrl} />
 			<FormError error={error} fields={["name", "baseUrl"]} />
 			<Button type="submit" disabled={isBusy || disabled} look={target ? "secondary" : "primary"}>
 				{isBusy ? "Menyimpan…" : target ? "Simpan perubahan" : "Simpan target"}

@@ -1,10 +1,11 @@
 "use client";
 
+import type { Account } from "@/modules/check/types";
 import { CopyButton } from "../copy-button";
 import { Button, inputClass } from "../ui";
 import { api, ApiError } from "./api";
 import { FormError } from "./form-error";
-import { IMPORT_PROMPT } from "./import-prompt";
+import { importPrompt } from "./import-prompt";
 import { useSubmit } from "./use-submit";
 
 function readList(text: string): unknown {
@@ -16,7 +17,7 @@ function readList(text: string): unknown {
 	}
 }
 
-export function ImportForm({ targetId, disabled, onSaved, onCancel }: { targetId: string; disabled: boolean; onSaved: () => Promise<void>; onCancel: () => void }) {
+export function ImportForm({ targetId, accounts, isOnline, disabled, onSaved, onCancel }: { targetId: string; accounts: Account[]; isOnline: boolean; disabled: boolean; onSaved: () => Promise<void>; onCancel: () => void }) {
 	const { isBusy, error, errors, submit } = useSubmit();
 	const problems = Object.entries(errors).filter(([name]) => name !== "confirmedSafe");
 	return (
@@ -35,7 +36,7 @@ export function ImportForm({ targetId, disabled, onSaved, onCancel }: { targetId
 			<div>
 				<p className="font-medium">1. Minta AI membuat daftarnya</p>
 				<p className="mt-1 mb-3 text-sm text-muted">Tempel prompt ini ke AI yang bisa membaca kode aplikasimu.</p>
-				<CopyButton text={IMPORT_PROMPT} label="Salin prompt" />
+				<CopyButton text={importPrompt(accounts, isOnline)} label="Salin prompt" />
 			</div>
 			<div>
 				<label htmlFor="list" className="font-medium">

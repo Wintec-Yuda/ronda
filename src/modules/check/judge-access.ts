@@ -1,17 +1,18 @@
 import { containsMarker, hasSameContent, readReply } from "./read-reply";
-import type { Access, Endpoint, Finding, Persona, Reply } from "./types";
-import { PERSONA_LABELS } from "./types";
+import { type Access, type Account, type Endpoint, type Finding, GUEST, nameOf, type Persona, type Reply } from "./types";
 
-export type AccessJudgement = { access: Partial<Record<Persona, Access>>; findings: Finding[]; reason?: string };
+export type AccessJudgement = { access: Record<Persona, Access>; findings: Finding[]; reason?: string };
 
-const names = (personas: Persona[]) => personas.map((persona) => PERSONA_LABELS[persona]).join(", ");
-const toFinding = (persona: Persona, detail: string): Finding => ({ slug: persona === "guest" ? "guest-access" : "other-users-data", persona, detail });
+const toFinding = (persona: Persona, detail: string): Finding => ({ slug: persona === GUEST ? "guest-access" : "other-users-data", persona, detail });
 
 /** Urutannya sama dengan "Hasil per alamat" di docs/rules.md. */
-export function judgeAccess(endpoint: Pick<Endpoint, "allowed" | "markers">, replies: Partial<Record<Persona, Reply>>): AccessJudgement {
-	const personas = Object.keys(replies) as Persona[];
-	const reply = (persona: Persona) => replies[persona] as Reply;
-	const access = Object.fromEntries(personas.map((persona) => [persona, readReply(reply(persona))])) as Partial<Record<Persona, Access>>;
+export function judgeAccess(endpoint: Pick<Endpoint, "allowed" | "markers">, replies: Record<Persona, Reply>, accounts: Account[]): AccessJudgement {
+	const label = (persona: Persona) => nameOf(accounts, persona);
+	const names = (list: Persona[]) => list.map(label).join(", ");
+	const seesAll = (persona: Persona) => accounts.some(({ id, seesAll }) => id === persona && seesAll);
+	const personas = Object.keys(replies);
+	const reply = (persona: Persona) => replies[persona];
+	const access = Object.fromEntries(personas.map((persona) => [persona, readReply(reply(persona))]));
 	const allowed = personas.filter((persona) => endpoint.allowed.includes(persona));
 	const others = personas.filter((persona) => !endpoint.allowed.includes(persona));
 	const markers = (Object.entries(endpoint.markers ?? {}) as [Persona, string | undefined][]).filter((entry): entry is [Persona, string] => Boolean(entry[1]));
@@ -20,8 +21,8 @@ export function judgeAccess(endpoint: Pick<Endpoint, "allowed" | "markers">, rep
 	const leaks = new Map<Persona, string>();
 	for (const [owner, marker] of markers) {
 		for (const persona of personas) {
-			if (persona === owner || (persona === "admin" && allowed.includes("admin"))) continue;
-			if (containsMarker(reply(persona), marker)) leaks.set(persona, `${PERSONA_LABELS[persona]} mendapat data milik ${PERSONA_LABELS[owner]}`);
+			if (persona === owner || (seesAll(persona) && allowed.includes(persona))) continue;
+			if (containsMarker(reply(persona), marker)) leaks.set(persona, `${label(persona)} mendapat data milik ${label(owner)}`);
 		}
 	}
 
@@ -30,7 +31,7 @@ export function judgeAccess(endpoint: Pick<Endpoint, "allowed" | "markers">, rep
 	for (const persona of others) {
 		if (leaks.has(persona) || access[persona] !== "open") continue;
 		const twin = readers.find((reader) => hasSameContent(reply(reader), reply(persona)));
-		if (twin) leaks.set(persona, `${PERSONA_LABELS[persona]} mendapat isi yang sama dengan ${PERSONA_LABELS[twin]}`);
+		if (twin) leaks.set(persona, `${label(persona)} mendapat isi yang sama dengan ${label(twin)}`);
 	}
 	const findings = personas.flatMap((persona) => (leaks.has(persona) ? [toFinding(persona, leaks.get(persona) as string)] : []));
 	if (findings.length > 0) return { access, findings };

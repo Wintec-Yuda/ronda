@@ -1,10 +1,15 @@
-import type { CheckRequest, Endpoint, LoginConfig, Persona, Reply } from "../check/types";
+import type { Account, CheckRequest, Endpoint, LoginConfig, Reply } from "../check/types";
 
 // Toko Contoh: API karangan dengan lima celah yang disengaja, dan kembarannya yang aman. Datanya di docs/api.md.
 // Hanya mengimpor tipe, supaya bisa juga dijalankan langsung oleh Node di scripts/shop-server.ts.
 
 export type ShopVersion = "leaky" | "safe";
 export type Shop = { send: (request: CheckRequest) => Promise<Reply> };
+
+export const SHOP_ACCOUNTS: Account[] = [
+	{ id: "ani", name: "Ani" },
+	{ id: "budi", name: "Budi" },
+];
 
 export const SHOP_LOGIN: LoginConfig = { path: "/auth/login", emailField: "email", passwordField: "password", email: "ani@example.com" };
 
@@ -71,7 +76,7 @@ export function createShop(version: ShopVersion, now: () => number = Date.now): 
 		return problem(404, "not_found", "Tidak ditemukan");
 	}
 
-	function profile(user: Exclude<Persona, "guest" | "admin">) {
+	function profile(user: keyof typeof USERS) {
 		const { password_hash, ...safe } = USERS[user];
 		// Celah 3: seluruh baris tabel dikirim, termasuk hash password.
 		return leaky ? { ...safe, password_hash } : safe;

@@ -7,19 +7,21 @@ Versi laptop menyimpan tiga file JSON di .ronda/, karena dipakai satu orang dan 
 target
   id            uuid
   name          teks, 1-60
-  base_url      unik, server di laptop saja
-  login         boleh kosong: path, email_field, password_field, email
+  base_url      unik, server di laptop, atau https dengan nama domain
+  accounts      1 sampai 5: { id, name, sees_all }
+  proof         { code, verified_at }
+  login         boleh kosong, lokal saja: path, email_field, password_field, email
   created_at    waktu
   endpoints     banyak, maksimal 100
 
 endpoint (milik satu target)
   id            uuid
-  method        GET atau POST
+  method        GET, atau POST untuk target lokal
   path          diawali /, misalnya /orders/{id}
   body          JSON, hanya untuk POST. Boleh memuat {id}
   sample_id     wajib jika path atau body punya {id}
-  allowed       minimal satu dari: ani, budi, admin, guest
-  markers       boleh kosong: { ani: teks, budi: teks }, minimal 4 huruf,
+  allowed       minimal satu id akun, atau guest. guest berarti semua orang
+  markers       boleh kosong: { id akun: teks }, minimal 4 huruf,
                 tidak boleh bagian dari path, body, atau sample_id, karena server bisa mengulangnya di pesan error
   confirmed_safe  wajib true untuk POST, atau jika path memuat cron, reset, delete, atau logout
   Unik: method + path + body + sample_id per target
@@ -27,9 +29,9 @@ endpoint (milik satu target)
 ## .ronda/secrets.json (hanya bisa dibaca pemilik akun laptop)
 secret (per target)
   target_id
-  accounts      { ani: { header, value }, budi: { header, value }, admin boleh kosong }
+  accounts      { id akun: { header, value } }
                 header: Authorization atau Cookie
-  shared_headers  boleh kosong, dikirim oleh semua penguji termasuk tamu. Contoh: apikey di Supabase
+  shared        boleh kosong, { header, value }, dikirim oleh semua akun termasuk tamu. Contoh: apikey di Supabase
 
 ## .ronda/runs.json (satu hasil terakhir per target)
 Yang sedang berjalan, dihentikan, atau gagal hanya diingat di memori.
@@ -39,12 +41,13 @@ run
   progress      { done, total }
   error         alasan jika failed
   started_at, finished_at
+  accounts      salinan daftar akun saat itu
   results       banyak
 
-result (satu per alamat, ditambah satu untuk login)
-  endpoint_id   kosong untuk login
+result (satu per alamat, ditambah satu untuk CORS dan satu untuk login)
+  endpoint_id   kosong untuk login dan CORS
   label         path yang sudah berisi id, misalnya /orders/42
-  access        { ani, budi, admin, guest }: bisa, kosong, ditolak, atau tidak jelas
+  access        per id akun dan guest: bisa, kosong, ditolak, atau tidak jelas
   verdict       safe, leaky, unclear, not_checked
   findings      banyak: { slug, persona, detail }
   reason        penjelasan jika unclear
@@ -54,6 +57,11 @@ result (satu per alamat, ditambah satu untuk login)
 1 target punya banyak endpoint, 1 secret, dan paling banyak 1 hasil terakhir.
 Menghapus target menghapus semuanya. Menghapus endpoint tidak mengubah hasil terakhir, karena label ikut disalin.
 Setiap file ditulis ke file sementara dulu lalu diganti namanya, supaya tidak rusak kalau Ronda mati di tengah jalan.
+
+Data versi lama (ani, budi, admin tetap) diubah ke bentuk ini saat dibaca.
+
+## Rencana AI
+Hanya di memori: teks yang ditempel, usulan, dan penjelasannya. Hilang saat Ronda dimatikan.
 
 ## Toko Contoh
 Data tetap di kode, dibuat baru setiap pemeriksaan. Semua email memakai example.com.

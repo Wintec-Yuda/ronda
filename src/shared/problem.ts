@@ -8,9 +8,14 @@ const PROBLEMS = {
 	duplicate_target: [409, "Target dengan alamat ini sudah ada"],
 	duplicate_endpoint: [409, "Alamat dengan contoh id yang sama sudah ada"],
 	validation_failed: [422, "Ada isian yang salah"],
-	target_not_local: [422, "Hanya server di laptop ini: localhost atau 127.0.0.1"],
+	online_read_only: [422, "API online hanya boleh dibaca"],
+	not_proven: [422, "Buktikan dulu bahwa server online ini milikmu"],
+	ai_not_ready: [422, "GEMINI_API_KEY belum diisi di .env.local"],
+	ai_busy: [409, "AI masih bekerja. Tunggu atau batalkan dulu."],
+	ai_no_plan: [409, "Tidak ada rencana yang menunggu persetujuan"],
+	account_in_use: [409, "Akun ini masih dipakai"],
 	confirm_safe_needed: [422, "Pastikan dulu bahwa membuka alamat ini tidak mengubah data"],
-	not_ready: [422, "Token Ani, token Budi, dan minimal satu alamat harus diisi dulu"],
+	not_ready: [422, "Isi dulu minimal satu akun dan satu alamat"],
 	internal_error: [500, "Ada kesalahan di Ronda. Rinciannya ada di terminal."],
 } as const satisfies Record<string, readonly [number, string]>;
 

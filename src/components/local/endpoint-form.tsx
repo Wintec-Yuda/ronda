@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { type Persona, PERSONA_LABELS, PERSONAS } from "@/modules/check/types";
+import { type Account, GUEST_ACCOUNT } from "@/modules/check/types";
 import type { StoredEndpoint } from "@/modules/target/target.schema";
 import { Button, Field, inputClass } from "../ui";
 import { api } from "./api";
 import { FormError } from "./form-error";
 import { useSubmit } from "./use-submit";
 
-type Props = { targetId: string; endpoint?: StoredEndpoint; disabled: boolean; onSaved: () => Promise<void>; onCancel: () => void };
+type Props = { targetId: string; accounts: Account[]; isOnline: boolean; endpoint?: StoredEndpoint; disabled: boolean; onSaved: () => Promise<void>; onCancel: () => void };
 
-export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }: Props) {
+export function EndpointForm({ targetId, accounts, isOnline, endpoint, disabled, onSaved, onCancel }: Props) {
 	const [method, setMethod] = useState(endpoint?.method ?? "GET");
 	const [path, setPath] = useState(endpoint?.path ?? "");
 	const [body, setBody] = useState(endpoint?.body ?? "");
@@ -32,7 +32,7 @@ export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }
 					body: method === "POST" ? body : undefined,
 					sampleId: usesId ? text("sampleId") : undefined,
 					allowed: form.getAll("allowed"),
-					markers: { ani: text("marker-ani"), budi: text("marker-budi") },
+					markers: Object.fromEntries(accounts.map(({ id }) => [id, text(`marker-${id}`)])),
 					confirmedSafe: form.get("confirmedSafe") === "on",
 				};
 				void submit(async () => {
@@ -48,11 +48,11 @@ export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }
 					</label>
 					<select id="method" value={method} onChange={(event) => setMethod(event.target.value as "GET" | "POST")} className={inputClass}>
 						<option>GET</option>
-						<option>POST</option>
+						{!isOnline && <option>POST</option>}
 					</select>
 				</div>
 				<Field id="path" label="Alamat" mono value={path} onChange={(event) => setPath(event.target.value)} placeholder="/orders/{id}" hint="Tulis {id} untuk bagian yang berganti-ganti." error={errors.path} />
-				{usesId && <Field id="sampleId" name="sampleId" label="Contoh id" mono defaultValue={endpoint?.sampleId} hint="Milik Ani" error={errors.sampleId} />}
+				{usesId && <Field id="sampleId" name="sampleId" label="Contoh id" mono defaultValue={endpoint?.sampleId} hint="Milik akun yang boleh" error={errors.sampleId} />}
 			</div>
 			{method === "POST" && (
 				<div>
@@ -70,10 +70,10 @@ export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }
 			<fieldset aria-describedby={errors.allowed ? "allowed-note" : undefined}>
 				<legend className="text-sm font-medium">Siapa yang boleh melihat isinya?</legend>
 				<div className="mt-1 flex flex-wrap gap-x-6">
-					{PERSONAS.map((persona: Persona) => (
-						<label key={persona} className="flex min-h-11 items-center gap-2">
-							<input type="checkbox" name="allowed" value={persona} defaultChecked={endpoint?.allowed.includes(persona)} className="size-4 accent-accent" />
-							{PERSONA_LABELS[persona]}
+					{[...accounts, GUEST_ACCOUNT].map(({ id, name }) => (
+						<label key={id} className="flex min-h-11 items-center gap-2">
+							<input type="checkbox" name="allowed" value={id} defaultChecked={endpoint?.allowed.includes(id)} className="size-4 accent-accent" />
+							{name}
 						</label>
 					))}
 				</div>
@@ -85,10 +85,13 @@ export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }
 			</fieldset>
 			<fieldset>
 				<legend className="text-sm font-medium">Penanda, boleh kosong</legend>
-				<p className="text-sm text-muted">Teks yang hanya ada di data satu orang, misalnya kode pesanan Ani. Perlu untuk alamat berisi daftar.</p>
+				<p className="text-sm text-muted">Teks yang hanya ada di data satu akun, misalnya nomor pesanannya. Perlu untuk alamat yang isinya berbeda per akun.</p>
 				<div className="mt-2 grid gap-4 sm:grid-cols-2">
-					<Field id="marker-ani" name="marker-ani" label="Hanya ada di data Ani" mono defaultValue={endpoint?.markers?.ani} error={errors["markers.ani"]} />
-					<Field id="marker-budi" name="marker-budi" label="Hanya ada di data Budi" mono defaultValue={endpoint?.markers?.budi} error={errors["markers.budi"]} />
+					{accounts
+						.filter(({ seesAll }) => !seesAll)
+						.map(({ id, name }) => (
+							<Field key={id} id={`marker-${id}`} name={`marker-${id}`} label={`Hanya ada di data ${name}`} mono defaultValue={endpoint?.markers?.[id]} error={errors[`markers.${id}`]} />
+						))}
 				</div>
 			</fieldset>
 			{needsConfirm && (
@@ -107,7 +110,7 @@ export function EndpointForm({ targetId, endpoint, disabled, onSaved, onCancel }
 				<Button look="secondary" onClick={onCancel}>
 					Batal
 				</Button>
-				<FormError error={error} fields={["path", "sampleId", "body", "allowed", "markers.ani", "markers.budi", "confirmedSafe"]} />
+				<FormError error={error} fields={["path", "sampleId", "body", "allowed", "confirmedSafe", ...accounts.map(({ id }) => `markers.${id}`)]} />
 			</div>
 		</form>
 	);

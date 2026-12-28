@@ -26,7 +26,7 @@ export function LoginForm({ target, disabled, onSaved }: { target: TargetDetail;
 			<p className="max-w-2xl text-sm text-muted">Ronda mencoba password acak sampai 10 kali dan berharap dibalas 429. Pakai email akun uji, karena akun itu bisa ditolak sebentar sesudahnya. Kosongkan kalau tidak ingin diperiksa.</p>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Field id="login-path" name="path" label="Alamat login" mono defaultValue={login?.path} placeholder="/auth/login" error={errors["login.path"]} />
-				<Field id="login-email" name="email" label="Email akun uji" type="email" defaultValue={login?.email} placeholder="ani@example.com" error={errors["login.email"]} />
+				<Field id="login-email" name="email" label="Email akun uji" type="email" defaultValue={login?.email} placeholder="akun-uji@example.com" error={errors["login.email"]} />
 				<Field id="login-email-field" name="emailField" label="Nama kolom email" mono defaultValue={login?.emailField ?? "email"} error={errors["login.emailField"]} />
 				<Field id="login-password-field" name="passwordField" label="Nama kolom password" mono defaultValue={login?.passwordField ?? "password"} error={errors["login.passwordField"]} />
 			</div>

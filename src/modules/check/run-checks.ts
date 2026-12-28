@@ -1,11 +1,13 @@
 import { judgeAccess } from "./judge-access";
 import { findErrorDetails, findSecretFields } from "./scan-reply";
-import type { CheckResult, Endpoint, Finding, LoginConfig, Persona, Reply, Send } from "./types";
+import { type Account, type CheckResult, type Endpoint, type Finding, GUEST, type LoginConfig, type Persona, type Reply, type Send, whoMaySee } from "./types";
 
 export const LOGIN_ATTEMPTS = 10;
 export const BAD_ID = "bukan-angka";
+/** Situs karangan. Akhiran .example tidak pernah bisa didaftarkan siapa pun. */
+export const FOREIGN_ORIGIN = "https://situs-lain.example";
 
-export type CheckPlan = { endpoints: Endpoint[]; login?: LoginConfig; personas: Persona[] };
+export type CheckPlan = { endpoints: Endpoint[]; login?: LoginConfig; accounts: Account[]; cors?: boolean };
 export type CheckOptions = { send: Send; onProgress?: (done: number, total: number) => void; signal?: AbortSignal };
 
 const hasId = ({ path, body }: Endpoint) => path.includes("{id}") || Boolean(body?.includes("{id}"));
@@ -16,8 +18,10 @@ export function fillId(endpoint: Endpoint, id = endpoint.sampleId ?? ""): { path
 	return { path: endpoint.path.replaceAll("{id}", () => encodeURIComponent(id)), body: endpoint.body?.replaceAll("{id}", () => inBody) };
 }
 
-export async function runChecks({ endpoints, login, personas }: CheckPlan, { send, onProgress, signal }: CheckOptions): Promise<CheckResult[]> {
-	const total = endpoints.length + (login ? 1 : 0);
+export async function runChecks({ endpoints, login, accounts, cors }: CheckPlan, { send, onProgress, signal }: CheckOptions): Promise<CheckResult[]> {
+	const personas: Persona[] = [...accounts.map(({ id }) => id), GUEST];
+	const checksCors = Boolean(cors) && endpoints.length > 0;
+	const total = endpoints.length + (login ? 1 : 0) + (checksCors ? 1 : 0);
 	const results: CheckResult[] = [];
 	const triedBadId = new Set<string>();
 	onProgress?.(0, total);
@@ -27,6 +31,10 @@ export async function runChecks({ endpoints, login, personas }: CheckPlan, { sen
 		const needsBadId = hasId(endpoint) && !triedBadId.has(template);
 		if (needsBadId) triedBadId.add(template);
 		results.push(await checkEndpoint(endpoint, needsBadId));
+		onProgress?.(results.length, total);
+	}
+	if (checksCors) {
+		results.push(await checkCors());
 		onProgress?.(results.length, total);
 	}
 	if (login) {
@@ -43,12 +51,13 @@ export async function runChecks({ endpoints, login, personas }: CheckPlan, { sen
 	async function checkEndpoint(endpoint: Endpoint, needsBadId: boolean): Promise<CheckResult> {
 		const { method } = endpoint;
 		const target = fillId(endpoint);
-		const replies: Partial<Record<Persona, Reply>> = {};
+		const allowed = whoMaySee(endpoint.allowed, accounts);
+		const replies: Record<Persona, Reply> = {};
 		for (const persona of personas) replies[persona] = await call({ persona, method, ...target });
 		const all = Object.values(replies);
-		if (needsBadId) all.push(await call({ persona: "ani", method, ...fillId(endpoint, BAD_ID) }));
+		if (needsBadId) all.push(await call({ persona: personas[0], method, ...fillId(endpoint, BAD_ID) }));
 
-		const { access, findings, reason } = judgeAccess(endpoint, replies);
+		const { access, findings, reason } = judgeAccess({ ...endpoint, allowed }, replies, accounts);
 		const fields = all.map(findSecretFields);
 		const secret = [...new Set(fields.flatMap((item) => item.secret))];
 		const doubtful = [...new Set(fields.flatMap((item) => item.doubtful))];
@@ -62,7 +71,7 @@ export async function runChecks({ endpoints, login, personas }: CheckPlan, { sen
 		return {
 			endpointId: endpoint.id,
 			label: `${method} ${target.path}`,
-			allowed: endpoint.allowed,
+			allowed,
 			access,
 			verdict: everything.length > 0 ? "leaky" : why ? "unclear" : "safe",
 			findings: everything,
@@ -70,11 +79,23 @@ export async function runChecks({ endpoints, login, personas }: CheckPlan, { sen
 		};
 	}
 
+	/** Cukup satu alamat, karena aturan CORS hampir selalu dipasang untuk seluruh API. Dipilih yang butuh login. */
+	async function checkCors(): Promise<CheckResult> {
+		const endpoint = endpoints.find(({ allowed }) => !allowed.includes(GUEST)) ?? endpoints[0];
+		const persona = endpoint.allowed.find((id) => id !== GUEST) ?? personas[0];
+		const target = fillId(endpoint);
+		const base = { endpointId: null, label: `Izin situs lain (CORS), dicoba di ${target.path}`, allowed: [], access: {} };
+		const { cors: answer, problem } = await call({ persona, method: endpoint.method, ...target, origin: FOREIGN_ORIGIN });
+		if (problem) return { ...base, verdict: "unclear", findings: [], reason: "Server tidak menjawab dengan benar." };
+		if (answer?.credentials && answer.origin === FOREIGN_ORIGIN) return { ...base, verdict: "leaky", findings: [{ slug: "open-cors", detail: "Situs mana pun boleh membaca balasan memakai sesi pengguna" }] };
+		return { ...base, verdict: "safe", findings: [] };
+	}
+
 	async function checkLogin({ path, emailField, passwordField, email }: LoginConfig): Promise<CheckResult> {
 		const base = { endpointId: null, label: `POST ${path}`, allowed: [], access: {} };
 		for (let attempt = 1; attempt <= LOGIN_ATTEMPTS; attempt++) {
 			const body = JSON.stringify({ [emailField]: email, [passwordField]: randomPassword() });
-			const reply = await call({ persona: "guest", method: "POST", path, body });
+			const reply = await call({ persona: GUEST, method: "POST", path, body });
 			if (reply.status === 429) return { ...base, verdict: "safe", findings: [], reason: `Dibatasi pada percobaan ke-${attempt}.` };
 			if (![400, 401, 422].includes(reply.status)) {
 				const status = reply.problem ? "tidak menjawab dengan benar" : `membalas ${reply.status}`;

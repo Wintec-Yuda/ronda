@@ -23,7 +23,7 @@ Hasil yang harus keluar:
 | ----- | ----- | ----------- | ---- | --------- |
 | bocor | 5     | 0           | 4    | 37        |
 | aman  | 0     | 0           | 9    | 33        |
-Panggilan: 8 alamat x 3 penguji = 24, ditambah 3 path ber-{id} dengan id salah, ditambah login 10 atau 6.
+Panggilan: 8 alamat x 3 akun = 24, ditambah 3 path ber-{id} dengan id salah, ditambah login 10 atau 6.
 
 ## B. API versi laptop
 Di versi online semuanya dibalas 404. Berlaku umum: 403 asal request salah, 404 target tidak ada, 422 input salah.
@@ -31,19 +31,27 @@ Di versi online semuanya dibalas 404. Berlaku umum: 403 asal request salah, 404 
 | Method | Path                                         | Keterangan                                                        |
 | ------ | -------------------------------------------- | ----------------------------------------------------------------- |
 | GET    | /api/local/targets                           | daftar target dan ringkasan hasil terakhir                        |
-| POST   | /api/local/targets                           | name, base_url. 201, 422 bukan server di laptop                   |
+| POST   | /api/local/targets                           | name, base_url. 201, 422 alamat tidak diizinkan                   |
 | GET    | /api/local/targets/{id}                      | target dan alamatnya. Token hanya "tersimpan" atau "kosong"       |
 | PATCH  | /api/local/targets/{id}                      | name, base_url, login. 409 sedang berjalan                        |
 | DELETE | /api/local/targets/{id}                      | 204, token dan hasil ikut terhapus. 409 sedang berjalan           |
-| PUT    | /api/local/targets/{id}/secrets              | token Ani, Budi, admin, header bersama. Yang tidak dikirim tidak berubah. 204, 409 |
-| DELETE | /api/local/targets/{id}/secrets              | 204. 409 sedang berjalan                                          |
+| POST   | /api/local/targets/{id}/accounts             | name, credential, sees_all. 201, 409, 422 lebih dari 5            |
+| PATCH  | /api/local/targets/{id}/accounts/{accountId} | yang tidak dikirim tidak berubah. 200, 409, 422                   |
+| DELETE | /api/local/targets/{id}/accounts/{accountId} | 204, 409 masih satu-satunya yang boleh di sebuah alamat           |
+| PUT    | /api/local/targets/{id}/secrets              | header bersama. 204, 409                                          |
+| POST   | /api/local/targets/{id}/proof                | cek file bukti di server online. 422 belum terbukti               |
 | POST   | /api/local/targets/{id}/endpoints            | 201, 409 sudah ada atau sedang berjalan, 422 perlu dipastikan aman |
 | POST   | /api/local/targets/{id}/endpoints/import     | daftar alamat sekaligus, semua atau tidak sama sekali. 200, 409, 422 |
 | PATCH  | /api/local/targets/{id}/endpoints/{endpointId} | 200, 409, 422                                                   |
 | DELETE | /api/local/targets/{id}/endpoints/{endpointId} | 204, 409                                                        |
-| POST   | /api/local/targets/{id}/runs                 | mulai. 202, 409 sudah berjalan, 422 token atau alamat kosong      |
+| POST   | /api/local/targets/{id}/runs                 | mulai. 202, 409 sudah berjalan, 422 akun, alamat, atau bukti belum ada |
 | GET    | /api/local/targets/{id}/runs                 | yang berjalan dan hasil terakhir. Dibaca ulang setiap 1 detik     |
 | POST   | /api/local/targets/{id}/runs/stop            | 204, 409 tidak ada yang berjalan                                  |
+| GET    | /api/local/targets/{id}/assistant            | langkah, usulan, dan penjelasan AI                                |
+| POST   | /api/local/targets/{id}/assistant            | text. Susun rencana. 202, 409, 422                                |
+| PUT    | /api/local/targets/{id}/assistant            | alamat yang disetujui, lalu diperiksa. 202, 409, 422              |
+| PATCH  | /api/local/targets/{id}/assistant            | lanjutkan dari langkah yang gagal. 202, 409                       |
+| DELETE | /api/local/targets/{id}/assistant            | batalkan atau tutup                                               |
 
 | Status | Code                | Kapan                                       |
 | ------ | ------------------- | ------------------------------------------- |
@@ -54,7 +62,12 @@ Di versi online semuanya dibalas 404. Berlaku umum: 403 asal request salah, 404 
 | 409    | duplicate_target    | alamat target sudah terdaftar               |
 | 409    | duplicate_endpoint  | alamat dan id yang sama sudah ada           |
 | 422    | validation_failed   | input salah                                 |
-| 422    | target_not_local    | alamat target bukan server di laptop        |
+| 409    | account_in_use      | akun masih dipakai sebuah alamat            |
+| 409    | ai_busy             | AI masih bekerja                            |
+| 409    | ai_no_plan          | tidak ada rencana yang menunggu             |
+| 422    | not_proven          | API online belum dibuktikan milik pemakai   |
+| 422    | online_read_only    | POST atau tes login untuk API online        |
+| 422    | ai_not_ready        | GEMINI_API_KEY belum diisi                  |
 | 422    | confirm_safe_needed | POST atau path mencurigakan belum dipastikan aman |
-| 422    | not_ready           | token atau alamat belum diisi               |
+| 422    | not_ready           | akun uji atau alamat belum diisi            |
 | 500    | internal_error      | tak terduga, rinciannya hanya di terminal   |

@@ -1,8 +1,13 @@
 import type { FindingSlug } from "@/modules/check/types";
 
+export type Severity = "critical" | "high" | "medium";
+export const SEVERITIES: Severity[] = ["critical", "high", "medium"];
+export const SEVERITY_LABELS: Record<Severity, string> = { critical: "Kritis", high: "Tinggi", medium: "Sedang" };
+
 export type FindingGuide = {
 	slug: FindingSlug;
 	title: string;
+	severity: Severity;
 	summary: string;
 	cause: string;
 	impact: string;
@@ -17,6 +22,7 @@ export const FINDINGS: FindingGuide[] = [
 	{
 		slug: "other-users-data",
 		title: "Data orang lain terbuka",
+		severity: "critical",
 		summary: "Budi bisa membuka pesanan Ani hanya dengan mengganti angka di alamatnya.",
 		cause: "Server mencari data dari nomornya saja. Ia tahu Budi sudah masuk, tapi tidak bertanya apakah pesanan itu miliknya.",
 		impact: "Siapa pun yang punya akun bisa mencoba nomor satu per satu dan mengumpulkan nama, alamat, dan isi pesanan semua orang.",
@@ -38,6 +44,7 @@ Tunjukkan daftar query yang sebelumnya belum difilter.`,
 	{
 		slug: "guest-access",
 		title: "Tamu bisa masuk tanpa login",
+		severity: "critical",
 		summary: "Data yang seharusnya hanya untuk pengguna terdaftar bisa dibuka siapa saja.",
 		cause: "Halamannya meminta login, tapi API di belakangnya tidak. Biasanya karena satu endpoint baru lupa diberi pengecekan.",
 		impact: "Penyerang tidak perlu akun sama sekali. Cukup tahu alamat API-nya, yang terlihat dari tab Network di browser.",
@@ -59,6 +66,7 @@ Tunjukkan dulu endpoint yang belum dijaga.`,
 	{
 		slug: "exposed-fields",
 		title: "Kolom rahasia ikut terkirim",
+		severity: "high",
 		summary: "Balasan profil memuat hash password. Tidak tampil di layar, tapi ada di datanya.",
 		cause: "Server mengirim seluruh baris dari tabel, lalu mengandalkan tampilan untuk memilih yang diperlihatkan.",
 		impact: "Hash password bisa dicoba dipecahkan di komputer penyerang tanpa batas percobaan. Kolom baru di tabel juga otomatis ikut bocor.",
@@ -80,6 +88,7 @@ Tunjukkan kolom berlebih yang ditemukan sebelum mengubah kode.`,
 	{
 		slug: "login-limit",
 		title: "Login bisa dicoba tanpa batas",
+		severity: "medium",
 		summary: "Sepuluh password salah berturut-turut, dan server tetap mau mencoba yang berikutnya.",
 		cause: "Tidak ada penghitung percobaan, jadi password salah pertama dan keseribu diperlakukan sama.",
 		impact: "Program bisa mencoba ribuan password bocor dari situs lain sampai ada yang cocok.",
@@ -102,6 +111,7 @@ Tambahkan tes: percobaan ke-6 dibalas 429.`,
 	{
 		slug: "error-details",
 		title: "Pesan error membocorkan isi server",
+		severity: "medium",
 		summary: "Nomor produk yang salah dibalas dengan perintah SQL dan lokasi file di server.",
 		cause: "Error dari database atau kode diteruskan apa adanya ke pengguna, biasanya karena mode debug masih menyala.",
 		impact: "Penyerang mendapat nama tabel, susunan folder, dan alamat server dalam. Itu bahan untuk serangan berikutnya.",
@@ -118,6 +128,28 @@ Tambahkan tes: id yang salah tidak pernah memunculkan teks SQL atau path file.`,
 		sources: [
 			{ title: "OWASP API8: Security Misconfiguration", url: "https://api-security.owasp.org/editions/2023/en/0xa8-security-misconfiguration/" },
 			{ title: "OWASP Error Handling", url: "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html" },
+		],
+	},
+	{
+		slug: "open-cors",
+		title: "Situs lain boleh membaca data pengguna",
+		severity: "high",
+		summary: "API mengizinkan situs mana pun membaca balasannya, lengkap dengan sesi login pengguna.",
+		cause: "Server menyalin header Origin dari permintaan ke izinnya, supaya error CORS saat pengembangan hilang.",
+		impact: "Kalau sesinya memakai cookie, situs jahat yang dibuka pengguna bisa mengambil datanya diam-diam dari browser itu.",
+		bad: { code: `res.setHeader(\n  "Access-Control-Allow-Origin",\n  req.headers.origin,\n);\nres.setHeader(\n  "Access-Control-Allow-Credentials",\n  "true",\n);`, note: "Siapa pun yang bertanya diizinkan." },
+		good: { code: `const ALLOWED = ["https://app.example.com"];\nif (ALLOWED.includes(origin)) {\n  headers.set("Access-Control-Allow-Origin", origin);\n  headers.set("Access-Control-Allow-Credentials", "true");\n  headers.append("Vary", "Origin");\n}`, note: "Hanya situs yang disebut satu per satu." },
+		tryIt: ["Panggil API-mu dengan header Origin berisi alamat karangan.", "Lihat header Access-Control-Allow-Origin di balasannya.", "Alamat karangan itu tidak boleh muncul di sana."],
+		prompt: `Rapikan aturan CORS di API saya.
+- Cari semua tempat yang mengatur Access-Control-Allow-Origin.
+- Pakai daftar situs yang diizinkan, dicocokkan utuh. Jangan menyalin header Origin dan jangan mencocokkan sebagian teks.
+- Izin dengan cookie hanya untuk situs di daftar itu. Tambahkan Vary: Origin.
+- localhost hanya diizinkan di mode pengembangan.
+- Kalau API hanya dipakai situsnya sendiri, hapus CORS sama sekali.
+Tambahkan tes: Origin yang tidak ada di daftar tidak mendapat izin.`,
+		sources: [
+			{ title: "OWASP API8: Security Misconfiguration", url: "https://api-security.owasp.org/editions/2023/en/0xa8-security-misconfiguration/" },
+			{ title: "MDN: CORS", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS" },
 		],
 	},
 ];

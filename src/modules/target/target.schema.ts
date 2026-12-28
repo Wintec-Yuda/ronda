@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { type Endpoint, type LoginConfig, PERSONAS } from "@/modules/check/types";
+import type { Account, Endpoint, LoginConfig, Persona } from "@/modules/check/types";
 
 export const MAX_ENDPOINTS = 100;
+export const MAX_ACCOUNTS = 5;
 
 const text = (max: number) => z.string("Wajib diisi").trim().min(1, "Wajib diisi").max(max, `Maksimal ${max} huruf`);
 const pathField = text(500)
@@ -26,8 +27,8 @@ export const endpointSchema = z
 		path: pathField,
 		body: z.string().trim().max(10_000, "Terlalu panjang").optional(),
 		sampleId: z.string().trim().max(200, "Maksimal 200 huruf").optional(),
-		allowed: z.array(z.enum(PERSONAS)).min(1, "Pilih minimal satu yang boleh melihat"),
-		markers: z.object({ ani: marker, budi: marker }).optional(),
+		allowed: z.array(z.string().trim().min(1).max(60)).min(1, "Pilih minimal satu yang boleh melihat"),
+		markers: z.record(z.string(), marker).optional(),
 		confirmedSafe: z.boolean().optional(),
 	})
 	.superRefine(({ method, path, body, sampleId, markers }, context) => {
@@ -40,7 +41,7 @@ export const endpointSchema = z
 				fail(["body"], 'Bukan JSON yang benar. {id} ditulis di dalam tanda kutip: {"id": "{id}"}');
 			}
 		}
-		if (`${path}${body ?? ""}`.includes("{id}") && !sampleId) fail(["sampleId"], "Isi contoh id milik Ani");
+		if (`${path}${body ?? ""}`.includes("{id}") && !sampleId) fail(["sampleId"], "Isi contoh id milik akun yang boleh");
 		for (const [owner, value] of Object.entries(markers ?? {})) {
 			// Server sering mengulang isi permintaan di pesan error, dan itu bukan kebocoran.
 			if (value && [path, body, sampleId].some((part) => part?.includes(value))) fail(["markers", owner], "Pilih teks yang tidak ada di alamat, isi, atau contoh id");
@@ -51,7 +52,9 @@ export const importSchema = z.object({ endpoints: z.array(z.unknown(), "Harus be
 
 export type EndpointInput = z.infer<typeof endpointSchema>;
 export type StoredEndpoint = Endpoint & { confirmedSafe: boolean };
-export type Target = { id: string; name: string; baseUrl: string; login: LoginConfig | null; createdAt: string; endpoints: StoredEndpoint[] };
+export type Target = { id: string; name: string; baseUrl: string; login: LoginConfig | null; createdAt: string; accounts: Account[]; proof: Proof; endpoints: StoredEndpoint[] };
+/** Bukti bahwa server online ini milik pemakai Ronda. */
+export type Proof = { code: string; verifiedAt: string | null };
 
 const header = z
 	.string()
@@ -66,12 +69,9 @@ const headerValue = z
 	.regex(/^[\x20-\x7e]+$/, "Hanya huruf dan tanda biasa, dalam satu baris");
 const credential = z.object({ header, value: headerValue });
 
-export const secretsSchema = z.object({
-	ani: credential.optional(),
-	budi: credential.optional(),
-	admin: credential.nullable().optional(),
-	shared: credential.nullable().optional(),
-});
+export const secretsSchema = z.object({ shared: credential.nullable() });
+export const accountSchema = z.object({ name: text(30), seesAll: z.boolean().optional(), credential });
+export const accountPatchSchema = z.object({ name: text(30).optional(), seesAll: z.boolean().optional(), credential: credential.optional() });
 export type Credential = z.infer<typeof credential>;
-export type Secrets = { ani?: Credential; budi?: Credential; admin?: Credential; shared?: Credential };
-export type SecretStatus = Record<keyof Secrets, boolean>;
+export type Secrets = { shared?: Credential; accounts: Record<Persona, Credential> };
+export type SecretStatus = { shared: boolean; accounts: Record<Persona, boolean> };

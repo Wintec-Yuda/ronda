@@ -16,12 +16,19 @@ M3 Versi laptop     target, token, alamat, periksa, hentikan (S4-S8)
 M4 Aplikasi asli    satu aplikasi Supabase versi lokal
                     Selesai kalau: satu aturan akses yang sengaja dirusak di salinan uji ketahuan, dan hasilnya bersih setelah dipulihkan.
 
+M5 Versi general    akun bebas, API online dengan bukti, OpenAPI, tingkat temuan, CORS (S4, S5, S9)
+                    Selesai kalau: data versi lama tetap terbaca, dan API online tanpa bukti tidak pernah menerima token.
+M6 Dibantu AI       alur LangGraph dengan persetujuan (S10)
+                    Selesai kalau: alur penuh jalan dengan AI sungguhan, dan semuanya tetap bisa dipakai tanpa key.
+
 Setiap milestone ditunjukkan dulu sebelum lanjut.
 
 ## Env
 | Nama        | Online       | Laptop |
 | ----------- | ------------ | ------ |
 | RONDA_LOCAL | tidak diisi  | 1      |
+| GEMINI_API_KEY | tidak diisi | boleh kosong, di .env.local |
+| GEMINI_MODEL | tidak diisi | boleh kosong |
 
 ## Kalau versi online bermasalah
 Kembalikan ke deploy sebelumnya. Tidak ada data yang perlu dipulihkan.
@@ -33,3 +40,5 @@ Kembalikan ke deploy sebelumnya. Tidak ada data yang perlu dipulihkan.
 - M4 selesai dengan satu aplikasi Supabase milik sendiri, versi lokal, 30 fungsi baca: 0 bocor, 2 belum jelas karena datanya kosong, 28 aman.
   Di salinan yang dua aturannya sengaja dirusak, tepat dua fungsi itu yang ketahuan.
   Yang belum diperiksa: fungsi yang mengubah data, foto, dan server Supabase yang sebenarnya.
+- M5 selesai lewat tes otomatis dan browser. API online baru dites dengan server tiruan, belum dengan server sungguhan.
+- M6 selesai: alur penuh jalan dengan Gemini sungguhan pada Toko Contoh.

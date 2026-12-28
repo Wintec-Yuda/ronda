@@ -13,8 +13,9 @@ Kalau kode dan dokumen berbeda, tanya dulu.
 
 ## Keputusan
 - Salah tuduh lebih buruk daripada "belum jelas". Kalau ragu, hasilnya "belum jelas" dengan alasannya.
-- Target hanya server di laptop yang sama. Jangan melonggarkan ini tanpa persetujuan pemilik.
-- Jaringan hanya dipanggil dari src/modules/run/http-sender.ts.
+- Target: server di laptop, atau API online yang sudah dibuktikan milik pemakainya dan hanya dibaca. Jangan melonggarkan ini tanpa persetujuan pemilik.
+- Target hanya dipanggil dari src/modules/run/http-sender.ts, dan AI hanya dari src/modules/assistant/ask-gemini.ts.
+- AI tidak pernah menentukan bocor atau aman. Jawabannya selalu disaring kode, dan rencananya selalu menunggu persetujuan.
 - Token dan isi respons tidak pernah masuk hasil, log, atau balasan API.
 - Nama di kode berbahasa Inggris. Komentar dan teks tampilan berbahasa Indonesia, tanpa jargon.
 

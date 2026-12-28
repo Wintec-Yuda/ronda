@@ -1,23 +1,43 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { Demo } from "@/components/demo";
+import { FINDINGS, SEVERITY_LABELS } from "@/modules/findings/findings";
+import { isLocalEnabled } from "@/shared/local-mode";
 
 export default function HomePage() {
 	return (
 		<>
-			<h1 className="max-w-2xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">Siapa bisa melihat data siapa?</h1>
-			<p className="mt-5 max-w-xl text-lg text-muted">
-				Izin yang bocor tidak memunculkan error. Ronda membuka alamat API yang sama sebagai Ani, Budi, dan tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.
-			</p>
-			<div className="mt-10">
+			<h1 className="max-w-2xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">Siapa bisa melihat data siapa di API-mu?</h1>
+			<p className="mt-5 max-w-xl text-lg text-muted">Izin yang bocor tidak memunculkan error. Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.</p>
+			{isLocalEnabled() && (
+				<Link href="/local" className="mt-7 inline-flex min-h-11 items-center rounded-md bg-accent px-5 font-semibold text-on-accent hover:opacity-90">
+					Periksa API
+				</Link>
+			)}
+			<div className="mt-12 border-t border-line pt-8">
 				<Suspense>
 					<Demo />
 				</Suspense>
 			</div>
+			<section className="mt-14 border-t border-line pt-8">
+				<h2 className="text-lg font-semibold">Yang dicari</h2>
+				<ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+					{FINDINGS.map(({ slug, title, summary, severity }) => (
+						<li key={slug}>
+							<Link href={`/findings/${slug}`} className="grid gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-code sm:grid-cols-[5rem_1fr]">
+								<span className="text-sm font-semibold text-muted">{SEVERITY_LABELS[severity]}</span>
+								<span>
+									<span className="font-medium">{title}</span>
+									<span className="block text-sm text-muted">{summary}</span>
+								</span>
+							</Link>
+						</li>
+					))}
+				</ul>
+			</section>
 			<section className="mt-14 max-w-xl border-t border-line pt-8">
-				<h2 className="text-lg font-semibold">Yang tidak dilakukan Ronda</h2>
-				<p className="mt-2 text-muted">
-					Halaman ini hanya memeriksa toko contoh, langsung di browsermu. Tidak ada alamat atau token yang diminta, dan tidak ada situs lain yang dipanggil. Halaman web, GraphQL, dan aksi yang mengubah data tidak ikut diperiksa.
-				</p>
+				<h2 className="text-lg font-semibold">Yang tidak dilakukan</h2>
+				<p className="mt-2 text-muted">Ronda tidak mengubah data dan tidak memeriksa server yang belum terbukti milikmu. Halaman web, GraphQL, dan aksi yang menyimpan atau menghapus belum diperiksa. Contoh di halaman ini berjalan di browsermu, tanpa memanggil situs lain.</p>
 			</section>
 		</>
 	);

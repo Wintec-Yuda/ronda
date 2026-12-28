@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { createShop, type ShopVersion } from "../src/modules/sample-shop/shop.ts";
 
-// Toko Contoh sebagai server sungguhan, untuk mencoba versi laptop. Pakai: npm run shop -- safe 3701
+// Toko Contoh sebagai server sungguhan, untuk mencoba mode laptop. Pakai: npm run shop -- safe 3701
 const version: ShopVersion = process.argv[2] === "safe" ? "safe" : "leaky";
 const port = Number(process.argv[3] ?? 3700);
 const shop = createShop(version);

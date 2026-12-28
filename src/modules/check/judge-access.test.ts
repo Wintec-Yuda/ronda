@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { judgeAccess } from "./judge-access";
-import type { Endpoint, Persona, Reply } from "./types";
+import type { Account, Endpoint, Persona, Reply } from "./types";
+
+const ACCOUNTS: Account[] = [{ id: "ani", name: "Ani" }, { id: "budi", name: "Budi" }, { id: "admin", name: "Admin", seesAll: true }];
 
 const ok = (value: unknown): Reply => ({ status: 200, body: JSON.stringify(value) });
 const status = (code: number, body = "", location?: string): Reply => ({ status: code, body, location });
 const DENIED = status(404, '{"code":"not_found"}');
 const ORDER = ok({ code: "KC-0042", total: 1 });
 
-type Case = { name: string; allowed: Persona[]; markers?: Endpoint["markers"]; replies: Partial<Record<Persona, Reply>>; want: "safe" | "unclear" | Persona[]; reason?: string };
+type Case = { name: string; allowed: Persona[]; markers?: Endpoint["markers"]; replies: Record<Persona, Reply>; want: "safe" | "unclear" | string[]; reason?: string };
 
 // Nomor mengikuti "Hasil per alamat" di docs/rules.md.
 const CASES: Case[] = [
@@ -34,7 +36,7 @@ const CASES: Case[] = [
 
 describe("judgeAccess", () => {
 	it.each(CASES)("$name", ({ allowed, markers, replies, want, reason }) => {
-		const result = judgeAccess({ allowed, markers }, replies);
+		const result = judgeAccess({ allowed, markers }, replies, ACCOUNTS);
 		expect(result.findings.map(({ persona }) => persona)).toEqual(Array.isArray(want) ? want : []);
 		if (want === "safe") expect(result.reason).toBeUndefined();
 		if (want === "unclear") expect(result.reason).toContain(reason);

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { PERSONA_LABELS } from "@/modules/check/types";
+import { GUEST, nameOf } from "@/modules/check/types";
+import { isOnlineTarget } from "@/modules/target/proof-url";
 import { Button } from "../ui";
 import { api, type TargetDetail } from "./api";
 import { EndpointForm } from "./endpoint-form";
 import { ImportForm } from "./import-form";
 import { FormError } from "./form-error";
+import { OpenApiForm } from "./openapi-form";
 import { useSubmit } from "./use-submit";
 
 export function EndpointList({ target, disabled, onSaved }: { target: TargetDetail; disabled: boolean; onSaved: () => Promise<void> }) {
@@ -16,10 +18,10 @@ export function EndpointList({ target, disabled, onSaved }: { target: TargetDeta
 		await onSaved();
 		setEditing(null);
 	};
-	const form = { targetId: target.id, disabled, onSaved: done, onCancel: () => setEditing(null) };
+	const form = { targetId: target.id, accounts: target.accounts, isOnline: isOnlineTarget(target.baseUrl), disabled, onSaved: done, onCancel: () => setEditing(null) };
 	return (
 		<div className="space-y-4">
-			{target.endpoints.length === 0 && editing === null && <p className="text-muted">Belum ada alamat. Mulai dari yang paling merugikan kalau bocor, misalnya pesanan atau alamat rumah.</p>}
+			{target.endpoints.length === 0 && editing === null && <p className="text-muted">Belum ada alamat. Mulai dari yang paling merugikan kalau bocor, misalnya data pribadi atau pembayaran.</p>}
 			{target.endpoints.length > 0 && (
 				<ul className="divide-y divide-line rounded-lg border border-line bg-surface">
 					{target.endpoints.map((endpoint) =>
@@ -34,7 +36,7 @@ export function EndpointList({ target, disabled, onSaved }: { target: TargetDeta
 										{endpoint.method} {endpoint.path}
 										{endpoint.sampleId && <span className="text-muted"> (id {endpoint.sampleId})</span>}
 									</p>
-									<p className="mt-0.5 text-muted">Boleh: {endpoint.allowed.map((persona) => PERSONA_LABELS[persona]).join(", ")}</p>
+									<p className="mt-0.5 text-muted">Boleh: {endpoint.allowed.includes(GUEST) ? "semua orang" : endpoint.allowed.map((persona) => nameOf(target.accounts, persona)).join(", ")}</p>
 								</div>
 								<div className="flex gap-2">
 									<Button look="secondary" disabled={disabled} onClick={() => setEditing(endpoint.id)} aria-label={`Ubah ${endpoint.path}`}>
@@ -63,17 +65,21 @@ export function EndpointList({ target, disabled, onSaved }: { target: TargetDeta
 			{editing === "new" ? (
 				<EndpointForm {...form} />
 			) : (
-				editing !== "import" && (
+				editing !== "import" && editing !== "openapi" && (
 					<div className="flex flex-wrap gap-2">
 						<Button look="secondary" disabled={disabled} onClick={() => setEditing("new")}>
 							Tambah alamat
 						</Button>
+						<Button look="secondary" disabled={disabled} onClick={() => setEditing("openapi")}>
+							Ambil dari OpenAPI
+						</Button>
 						<Button look="secondary" disabled={disabled} onClick={() => setEditing("import")}>
-							Impor daftar dari AI
+							Tempel daftar dari AI lain
 						</Button>
 					</div>
 				)
 			)}
+			{editing === "openapi" && <OpenApiForm target={target} onSaved={done} onCancel={form.onCancel} />}
 			{editing === "import" && <ImportForm {...form} />}
 		</div>
 	);

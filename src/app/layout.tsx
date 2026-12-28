@@ -9,7 +9,7 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 
 export const metadata: Metadata = {
 	title: { default: "Ronda: siapa bisa melihat data siapa di API-mu", template: "%s · Ronda" },
-	description: "Coba memeriksa API toko contoh sebagai Ani, Budi, dan tamu. Lihat lima celah yang sering terlewat, penyebabnya, dan cara memperbaikinya.",
+	description: "Pemeriksa keamanan akses API. Buka alamat yang sama sebagai beberapa akun, temukan data yang bocor, penyebabnya, dan cara memperbaikinya.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 						</Link>
 						{isLocalEnabled() && (
 							<Link href="/local" className="ml-auto rounded-md py-2 text-sm font-medium text-accent underline-offset-4 hover:underline">
-								API milikku
+								Periksa API
 							</Link>
 						)}
 					</div>

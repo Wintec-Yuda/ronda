@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { AssistantState } from "@/modules/assistant/assistant.schema";
+import { isOnlineTarget } from "@/modules/target/proof-url";
 import { Button } from "../ui";
+import { AccountsForm } from "./accounts-form";
 import { api, type ApiError, type RunState, type TargetDetail, toApiError } from "./api";
+import { AssistantPanel } from "./assistant-panel";
 import { EndpointList } from "./endpoint-list";
 import { FormError } from "./form-error";
 import { LoginForm } from "./login-form";
+import { ProofForm } from "./proof-form";
 import { RunPanel } from "./run-panel";
-import { SecretsForm } from "./secrets-form";
 import { TargetForm } from "./target-form";
 import { useSubmit } from "./use-submit";
 
@@ -18,13 +22,15 @@ const POLL_MS = 1000;
 export function TargetPage({ id }: { id: string }) {
 	const [target, setTarget] = useState<TargetDetail | null>(null);
 	const [run, setRun] = useState<RunState | null>(null);
+	const [assistant, setAssistant] = useState<AssistantState | null>(null);
 	const [error, setError] = useState<ApiError | null>(null);
 
 	const reload = useCallback(async () => {
 		try {
-			const [nextTarget, nextRun] = await Promise.all([api<TargetDetail>(`/${id}`), api<RunState>(`/${id}/runs`)]);
+			const [nextTarget, nextRun, nextAssistant] = await Promise.all([api<TargetDetail>(`/${id}`), api<RunState>(`/${id}/runs`), api<AssistantState>(`/${id}/assistant`)]);
 			setTarget(nextTarget);
 			setRun(nextRun);
+			setAssistant(nextAssistant);
 			setError(null);
 		} catch (cause) {
 			setError(toApiError(cause));
@@ -36,11 +42,13 @@ export function TargetPage({ id }: { id: string }) {
 	}, [reload]);
 
 	const isRunning = Boolean(run?.active);
+	const isAiWorking = assistant !== null && ["planning", "checking", "explaining"].includes(assistant.stage);
+	const needsPolling = isRunning || isAiWorking;
 	useEffect(() => {
-		if (!isRunning) return;
-		const timer = setInterval(() => void api<RunState>(`/${id}/runs`).then(setRun, () => undefined), POLL_MS);
+		if (!needsPolling) return;
+		const timer = setInterval(() => void reload(), POLL_MS);
 		return () => clearInterval(timer);
-	}, [id, isRunning]);
+	}, [needsPolling, reload]);
 
 	const back = (
 		<Link href="/local" className="inline-block py-1 text-sm font-medium text-accent underline-offset-4 hover:underline">
@@ -61,27 +69,45 @@ export function TargetPage({ id }: { id: string }) {
 				)}
 			</div>
 		);
-	if (!target || !run) return <div role="status" aria-label="Memuat target" className="h-64 animate-pulse rounded-lg bg-code motion-reduce:animate-none" />;
+	if (!target || !run || !assistant) return <div role="status" aria-label="Memuat target" className="h-64 animate-pulse rounded-lg bg-code motion-reduce:animate-none" />;
 
-	const form = { disabled: isRunning, onSaved: reload };
+	const isOnline = isOnlineTarget(target.baseUrl);
+	const form = { disabled: isRunning || isAiWorking, onSaved: reload };
+	const aiSection = (
+		<Section id="assistant" title="Dibantu AI" note={assistant.explanation ? undefined : "Opsional. AI menyusun daftar alamatnya, kamu menyetujui, Ronda memeriksa, lalu AI menjelaskan hasilnya."}>
+			<AssistantPanel target={target} assistant={assistant} disabled={isRunning} onChange={setAssistant} />
+		</Section>
+	);
 	return (
 		<div>
 			{back}
 			<h1 className="mt-3 text-4xl font-bold tracking-tight text-balance">{target.name}</h1>
-			<p className="mt-2 font-mono text-sm break-all text-muted">{target.baseUrl}</p>
+			<p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+				<span className="rounded bg-code px-2 py-0.5 font-medium">{isOnline ? "Online" : "Lokal"}</span>
+				<span className="font-mono break-all">{target.baseUrl}</span>
+			</p>
 			<div className="mt-8">
 				<RunPanel target={target} run={run} onRun={setRun} />
 			</div>
-			<Section title="Alamat yang diperiksa">
+			{assistant.explanation && aiSection}
+			{isOnline && (
+				<Section id="server" title="Kepemilikan server" note="Hanya server milikmu yang boleh diperiksa. Pemeriksaan online hanya memakai GET, paling cepat dua permintaan per detik.">
+					<ProofForm target={target} {...form} />
+				</Section>
+			)}
+			<Section id="accounts" title="Akun uji" note="Ronda membuka alamat yang sama sebagai tiap akun, lalu membandingkan hasilnya. Token disimpan di laptop ini saja dan tidak pernah ditampilkan lagi. Pakai akun uji, bukan akun asli.">
+				<AccountsForm target={target} {...form} />
+			</Section>
+			{!assistant.explanation && aiSection}
+			<Section id="endpoints" title="Alamat yang diperiksa">
 				<EndpointList target={target} {...form} />
 			</Section>
-			<Section title="Akun uji" note="Token disimpan di laptop ini saja dan tidak pernah ditampilkan lagi. Pakai akun uji, bukan akunmu sendiri.">
-				<SecretsForm targetId={target.id} status={target.secrets} {...form} />
-			</Section>
-			<Section title="Batas percobaan login">
-				<LoginForm target={target} {...form} />
-			</Section>
-			<Section title="Target">
+			{!isOnline && (
+				<Section title="Batas percobaan login" note="Opsional.">
+					<LoginForm target={target} {...form} />
+				</Section>
+			)}
+			<Section title="Pengaturan target">
 				<TargetForm target={target} {...form} />
 				<DeleteTarget target={target} disabled={isRunning} />
 			</Section>
@@ -89,9 +115,9 @@ export function TargetPage({ id }: { id: string }) {
 	);
 }
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+function Section({ id, title, note, children }: { id?: string; title: string; note?: string; children: ReactNode }) {
 	return (
-		<section className="mt-12 border-t border-line pt-8">
+		<section id={id} className="mt-12 scroll-mt-4 border-t border-line pt-8">
 			<h2 className="text-xl font-bold tracking-tight">{title}</h2>
 			{note && <p className="mt-1 max-w-2xl text-sm text-muted">{note}</p>}
 			<div className="mt-4">{children}</div>
@@ -112,7 +138,7 @@ function DeleteTarget({ target, disabled }: { target: TargetDetail; disabled: bo
 				<h3 id="delete-title" className="text-lg font-bold">
 					Hapus {target.name}?
 				</h3>
-				<p className="mt-2 text-muted">Token, alamat, dan hasil target ini ikut terhapus. Aplikasimu sendiri tidak berubah.</p>
+				<p className="mt-2 text-muted">Akun, alamat, dan hasil target ini ikut terhapus. Aplikasimu sendiri tidak berubah.</p>
 				<div className="mt-6 flex flex-wrap gap-2">
 					<Button
 						look="danger"
