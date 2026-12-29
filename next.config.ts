@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
 	async headers() {
 		return [
 			{
-				source: "/:path*",
+				// Toko contoh di pelajaran header sengaja tanpa header. Hanya satu alamat itu yang dikecualikan.
+				source: "/((?!api/local/lessons/security-headers/shop$).*)",
 				headers: [
 					{ key: "X-Content-Type-Options", value: "nosniff" },
 					{ key: "X-Frame-Options", value: "DENY" },

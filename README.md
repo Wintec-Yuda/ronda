@@ -1,6 +1,12 @@
 # Ronda
 
-Siapa bisa melihat data siapa di API-mu? Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.
+Belajar pentesting, satu tes satu waktu. Tiap tes punya empat langkah: kenali, serang toko contoh, lihat versi yang menahannya, lalu perbaiki kodemu. Isinya 13 tes: **SQL injection**, **XSS**, **rate limit**, **CORS**, **IDOR**, **login dan token**, **hak admin**, **mass assignment**, **CSRF**, **SSRF**, **unggah file**, **data bocor**, dan **header keamanan**. Jalankan `npm run local`, lalu buka http://127.0.0.1:3600.
+
+Serangannya hanya mengenai data karangan: database dan login contoh di memori, dan halaman di bingkai terkurung tanpa akses internet.
+
+## Pemeriksa akses API
+
+Ada di `/access`. Siapa bisa melihat data siapa di API-mu? Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.
 
 Yang dicari: data orang lain terbuka, tamu masuk tanpa login, kolom rahasia ikut terkirim, izin situs lain terlalu longgar, login tanpa batas percobaan, dan pesan error yang membuka isi server.
 

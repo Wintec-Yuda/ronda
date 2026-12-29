@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { AssistantState } from "@/modules/assistant/assistant.schema";
 import { isOnlineTarget } from "@/modules/target/proof-url";
 import { Results } from "../results";
 import { Button } from "../ui";
+import { useHash } from "../use-hash";
 import { AccountsForm } from "./accounts-form";
 import { api, type ApiError, type RunState, type TargetDetail, toApiError } from "./api";
 import { AssistantPanel } from "./assistant-panel";
@@ -22,25 +23,13 @@ const POLL_MS = 1000;
 const TABS = ["results", "endpoints", "accounts", "assistant", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Tab yang terbuka disimpan di URL, jadi tombol kembali dan muat ulang tetap benar. */
-function useTab(): Tab {
-	const hash = useSyncExternalStore(
-		(onChange) => {
-			window.addEventListener("hashchange", onChange);
-			return () => window.removeEventListener("hashchange", onChange);
-		},
-		() => window.location.hash.slice(1),
-		() => "",
-	);
-	return TABS.find((tab) => tab === hash) ?? "results";
-}
-
 export function TargetPage({ id }: { id: string }) {
 	const [target, setTarget] = useState<TargetDetail | null>(null);
 	const [run, setRun] = useState<RunState | null>(null);
 	const [assistant, setAssistant] = useState<AssistantState | null>(null);
 	const [error, setError] = useState<ApiError | null>(null);
-	const tab = useTab();
+	const hash = useHash();
+	const tab = TABS.find((name) => name === hash) ?? "results";
 
 	const reload = useCallback(async () => {
 		try {

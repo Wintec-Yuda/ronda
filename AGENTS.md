@@ -12,6 +12,8 @@ Kalau kode dan dokumen berbeda, tanya dulu.
 - Bentuk data: docs/schema.md. Batas antar modul: docs/architecture.md
 
 ## Keputusan
+- Pelajaran dibuat satu per satu, menunggu pemilik memahami yang sebelumnya. Susunannya selalu empat langkah lewat src/components/lessons/lesson-steps.tsx.
+- Latihan yang sengaja bocor hanya memakai data karangan di memori, dan route-nya selalu lewat localRoute. acceptsOtherSites hanya untuk latihan CSRF. Latihan SSRF memakai jaringan tiruan, dan tidak boleh membuka alamat yang diketik pembaca. Latihan unggah file tidak menulis ke disk. Hanya toko contoh di latihan header yang dikecualikan dari header di next.config.ts. Skrip dari pembaca hanya berjalan di iframe sandbox tanpa allow-same-origin, dengan CSP yang menutup internet.
 - Salah tuduh lebih buruk daripada "belum jelas". Kalau ragu, hasilnya "belum jelas" dengan alasannya.
 - Target: server di laptop, atau API online yang sudah dibuktikan milik pemakainya dan hanya dibaca. Jangan melonggarkan ini tanpa persetujuan pemilik.
 - Target hanya dipanggil dari src/modules/run/http-sender.ts, dan AI hanya dari src/modules/assistant/ask-gemini.ts.

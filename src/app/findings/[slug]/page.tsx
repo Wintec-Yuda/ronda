@@ -33,7 +33,7 @@ export default async function FindingPage({ params }: Props) {
 	if (!finding) notFound();
 	return (
 		<article>
-			<Link href="/?version=leaky&checked=1" className="inline-block py-1 text-sm font-medium text-accent underline-offset-4 hover:underline">
+			<Link href="/access?version=leaky&checked=1" className="inline-block py-1 text-sm font-medium text-accent underline-offset-4 hover:underline">
 				Lihat di Toko Contoh
 			</Link>
 			<h1 className="mt-4 text-4xl font-bold tracking-tight text-balance">{finding.title}</h1>

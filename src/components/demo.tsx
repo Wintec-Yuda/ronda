@@ -21,7 +21,7 @@ export function Demo() {
 	const checked = params.get("checked") === "1";
 
 	function go(next: ShopVersion, isChecked: boolean) {
-		router.replace(`/?version=${next}${isChecked ? "&checked=1" : ""}`, { scroll: false });
+		router.replace(`/access?version=${next}${isChecked ? "&checked=1" : ""}`, { scroll: false });
 	}
 
 	return <DemoView key={version} version={version} checked={checked} onVersion={(next) => go(next, false)} onChecked={() => go(version, true)} />;

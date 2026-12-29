@@ -1,10 +1,16 @@
 # Ronda: peta layar
 Format: path, isi -> aksi (story)
 
-## Online dan laptop
-/                    penjelasan singkat, pilihan versi, daftar alamat dan aturannya, hasil, batas alat ini
+## Belajar, satu tes satu waktu
+/                    daftar 13 tes -> buka pelajaran
+/lessons/:slug       satu layar satu langkah: Kenali, Serang, Tahan, Perbaiki. Langkahnya tersimpan di URL (#attack)
+                     -> isi, kirim, lihat hasil dan yang diterima server, lanjut, kembali
+                     Latihannya hanya jalan di mode laptop. slug: sql-injection, xss, rate-limit, cors, idor, token, admin-access, mass-assignment, csrf, ssrf, file-upload, data-exposure, security-headers
+
+## Pemeriksa akses, online dan laptop
+/access              penjelasan singkat, pilihan versi, daftar alamat dan aturannya, hasil, batas alat ini
                      -> ganti versi (S1), Periksa (S2), buka temuan (S3)
-                     Versi disimpan di URL: /?version=leaky atau /?version=safe. checked=1 berarti langsung diperiksa saat dibuka
+                     Versi disimpan di URL: /access?version=leaky atau /access?version=safe. checked=1 berarti langsung diperiksa saat dibuka
 /findings/:slug      penyebab, contoh kode salah dan benar, cara mengujinya sendiri, prompt AI, sumber
                      -> salin prompt, lihat di Toko Contoh (S3)
                      slug: other-users-data, guest-access, exposed-fields, login-limit, error-details, open-cors
@@ -36,7 +42,7 @@ Di ponsel, kotak akunnya turun ke bawah alamat dan memakai nama. Isi respons dan
 ## State
 | Layar          | Loading                           | Kosong                                                    | Error                                                            |
 | -------------- | --------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Hasil di /     | tombol terkunci (selesai sekejap)| "Klik Periksa untuk melihat siapa bisa membuka apa."      | "Pemeriksaan gagal dijalankan." + Coba lagi                      |
+| Hasil di /access | tombol terkunci (selesai sekejap)| "Klik Periksa untuk melihat siapa bisa membuka apa."      | "Pemeriksaan gagal dijalankan." + Coba lagi                      |
 | /local         | skeleton                          | "Belum ada target." + Tambah target                       | "Daftar target gagal dibaca." + Coba lagi                        |
 | Akun uji       | tombol terkunci saat menyimpan    | "Belum ada akun uji."           | alasan di bawah field                                            |
 | Dibantu AI     | langkah yang sedang berjalan + Batalkan | tanpa key: cara mengisinya                          | alasan + Coba lagi dari langkah itu                              |

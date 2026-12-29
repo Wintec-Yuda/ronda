@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import Link from "next/link";
-import { isLocalEnabled } from "@/shared/local-mode";
 import "./globals.css";
 
 const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-	title: { default: "Ronda: siapa bisa melihat data siapa di API-mu", template: "%s · Ronda" },
-	description: "Pemeriksa keamanan akses API. Buka alamat yang sama sebagai beberapa akun, temukan data yang bocor, penyebabnya, dan cara memperbaikinya.",
+	title: { default: "Ronda: belajar pentesting satu per satu", template: "%s · Ronda" },
+	description: "Belajar pentesting dengan mencoba: serang toko contoh, lihat yang bocor, lalu lihat cara menahannya.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,11 +24,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 							<span aria-hidden className="size-2.5 rounded-full bg-lamp" />
 							Ronda
 						</Link>
-						{isLocalEnabled() && (
-							<Link href="/local" className="ml-auto rounded-md py-2 text-sm font-medium text-accent underline-offset-4 hover:underline">
-								Periksa API
-							</Link>
-						)}
 					</div>
 				</header>
 				<main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">

@@ -71,3 +71,9 @@ body {
 button:not(:disabled) {
 	cursor: pointer;
 }
+
+/* Tanda seperti >= tampil apa adanya, supaya sama dengan yang diketik. */
+pre,
+code {
+	font-variant-ligatures: none;
+}

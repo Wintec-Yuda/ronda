@@ -16,6 +16,7 @@ src/
   modules/
     check/             aturan di rules.md: membaca balasan, menilai, lima jenis temuan. Murni, tanpa jaringan dan file
     sample-shop/       Toko Contoh versi bocor dan aman, beserta daftar alamat dan aturannya
+    lessons/           daftar pelajaran, dan latihan tiap pelajaran di foldernya sendiri
     findings/          isi halaman penjelasan, perintah bukti, laporan untuk AI, dan laporan HTML
     target/            target, token, alamat. service + repository (file)
     run/               bukti kepemilikan, menjalankan pemeriksaan, menyimpan hasil, menghentikan
