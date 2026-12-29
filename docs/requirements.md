@@ -56,6 +56,9 @@ S7  Sebagai pemilik, saya ingin memeriksa target, menghentikannya di tengah jala
     - Diberikan token sebuah akun kedaluwarsa, ketika diperiksa, maka alamatnya "belum jelas", bukan "aman".
     - Diberikan ada temuan, ketika laporannya disalin, maka isinya bisa langsung ditempel ke AI dan tidak memuat data atau token.
 S8  Sebagai pemilik, saya ingin memeriksa apakah login membatasi percobaan yang salah (lokal saja).
+    - Diberikan ada temuan, ketika barisnya dibuka, maka ada perintah untuk mengulanginya, dengan token ditulis sebagai variabel.
+    - Diberikan kebocoran sudah diperbaiki, ketika diperiksa ulang, maka tertulis beres. Alamat yang dihapus, belum jelas, atau aturannya dilonggarkan tidak disebut beres.
+    - Diberikan hasil, ketika laporannya diunduh, maka menjadi satu file yang bisa dibuka tanpa internet dan dicetak.
 S9  Sebagai pemilik, saya ingin mengimpor file OpenAPI supaya tidak mengetik alamatnya satu per satu.
 S10 Sebagai pemilik, saya ingin AI menyusun rencana dari dokumentasi dan menjelaskan hasilnya.
     - Diberikan rencana belum disetujui, ketika halaman dibiarkan, maka tidak ada alamat yang tersimpan atau dipanggil.
@@ -76,6 +79,6 @@ S10 Sebagai pemilik, saya ingin AI menyusun rencana dari dokumentasi dan menjela
 - Memeriksa aksi yang mengubah data, termasuk Server Action di Next.js.
   POST yang hanya membaca, misalnya fungsi Supabase, boleh diperiksa setelah dipastikan pemiliknya
 - GraphQL, WebSocket, halaman web, dan APK
-- Riwayat hasil dan ekspor laporan
+- Riwayat hasil lebih dari satu pemeriksaan ke belakang
 
 Karena itu hasil bersih tidak berarti seluruh aplikasi aman. Kalimat ini tampil di setiap hasil.

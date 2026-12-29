@@ -7,14 +7,18 @@ import { isLocalEnabled } from "@/shared/local-mode";
 export default function HomePage() {
 	return (
 		<>
-			<h1 className="max-w-2xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">Siapa bisa melihat data siapa di API-mu?</h1>
-			<p className="mt-5 max-w-xl text-lg text-muted">Izin yang bocor tidak memunculkan error. Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.</p>
-			{isLocalEnabled() && (
-				<Link href="/local" className="mt-7 inline-flex min-h-11 items-center rounded-md bg-accent px-5 font-semibold text-on-accent hover:opacity-90">
-					Periksa API
-				</Link>
-			)}
-			<div className="mt-12 border-t border-line pt-8">
+			<div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
+				<div>
+					<h1 className="max-w-2xl text-4xl leading-[1.1] font-bold tracking-tight text-balance sm:text-5xl">Siapa bisa melihat data siapa di API-mu?</h1>
+					<p className="mt-5 max-w-xl text-lg text-muted">Izin yang bocor tidak memunculkan error. Ronda membuka alamat yang sama sebagai beberapa akun dan sebagai tamu, lalu menunjukkan siapa yang melihat lebih dari haknya.</p>
+				</div>
+				{isLocalEnabled() && (
+					<Link href="/local" className="inline-flex min-h-11 items-center rounded-md border border-accent px-5 font-semibold text-accent hover:bg-code">
+						Periksa API-mu
+					</Link>
+				)}
+			</div>
+			<div className="mt-10 border-t border-line pt-8">
 				<Suspense>
 					<Demo />
 				</Suspense>

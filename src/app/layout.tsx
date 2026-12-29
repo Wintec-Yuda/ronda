@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 					Langsung ke isi
 				</a>
 				<header className="border-b border-line">
-					<div className="mx-auto flex h-14 max-w-5xl items-center gap-6 px-4 sm:px-6">
+					<div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
 						<Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight">
 							<span aria-hidden className="size-2.5 rounded-full bg-lamp" />
 							Ronda
@@ -32,11 +32,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 						)}
 					</div>
 				</header>
-				<main id="content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+				<main id="content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
 					{children}
 				</main>
 				<footer className="border-t border-line">
-					<div className="mx-auto max-w-5xl px-4 py-6 text-sm text-muted sm:px-6">
+					<div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted sm:px-6">
 						Dibuat oleh{" "}
 						<a href="https://m-yuda.vercel.app" target="_blank" rel="noreferrer" className="text-fg underline underline-offset-4">
 							Mochamad Yuda Trinurais

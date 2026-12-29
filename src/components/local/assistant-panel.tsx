@@ -27,14 +27,14 @@ export function AssistantPanel({ target, assistant, disabled, onChange }: Props)
 			{explanation && (
 				<div className="max-w-3xl space-y-4">
 					<p>{explanation.summary}</p>
-					{explanation.items.map(({ label, cause, fix }) => (
-						<div key={label} className="rounded-lg border border-line bg-surface p-4">
-							<p className="font-mono text-sm break-all">{label}</p>
-							<p className="mt-2 text-sm"><span className="font-semibold">Kemungkinan penyebab: </span>{cause}</p>
-							<p className="mt-1 text-sm"><span className="font-semibold">Perbaikan: </span>{fix}</p>
-						</div>
-					))}
-					<p className="text-sm text-muted">Ditulis AI, bisa keliru. Bocor atau tidaknya ditentukan oleh pemeriksaan, bukan AI.</p>
+					{explanation.items.length > 0 && (
+						<p>
+							<a href="#results" className="font-medium text-accent underline underline-offset-4">
+								Lihat penjelasan tiap temuan di tab Hasil
+							</a>
+						</p>
+					)}
+					<p className="text-sm text-muted">Ditulis AI untuk pemeriksaan saat itu, bisa keliru. Bocor atau tidaknya ditentukan oleh pemeriksaan, bukan AI.</p>
 				</div>
 			)}
 			{working && (

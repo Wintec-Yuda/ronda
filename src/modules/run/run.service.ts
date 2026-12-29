@@ -1,5 +1,7 @@
 import { runChecks } from "@/modules/check/run-checks";
+import { listLeaks, type PreviousRun } from "@/modules/check/compare-runs";
 import { type Account, type CheckResult, nameOf } from "@/modules/check/types";
+import type { HeaderNames } from "@/modules/findings/build-curl";
 import { getTarget, readSecretsForRun } from "@/modules/target/target.service";
 import { readJsonFile, updateJsonFile } from "@/shared/json-file";
 import { Problem } from "@/shared/problem";
@@ -9,7 +11,19 @@ import { assertProven } from "./proof.service";
 const RUNS = "runs.json";
 const MAX_DURATION = 10 * 60_000;
 
-export type LastRun = { id: string; startedAt: string; finishedAt: string; accounts: Account[]; results: CheckResult[] };
+export type LastRun = {
+	id: string;
+	startedAt: string;
+	finishedAt: string;
+	accounts: Account[];
+	results: CheckResult[];
+	/** Kosong di hasil versi lama. */
+	baseUrl?: string;
+	/** Nama header tiap akun, tanpa isinya. Dipakai menulis perintah pembuktian. */
+	headers?: HeaderNames;
+	/** Kebocoran di pemeriksaan sebelum ini, kalau alamat servernya sama. */
+	previous?: PreviousRun;
+};
 export type RunState = { active: { done: number; total: number } | null; attempt: { status: "stopped" | "failed"; message: string } | null; last: LastRun | null };
 type Active = { done: number; total: number; controller: AbortController; finished: Promise<void> };
 
@@ -62,8 +76,13 @@ export async function startRun(targetId: string): Promise<RunState> {
 				{ endpoints: target.endpoints, login: target.login ?? undefined, accounts, cors: true },
 				{ send: createHttpSender({ baseUrl: target.baseUrl, secrets, signal: controller.signal }), onProgress: (done) => void (entry.done = done), signal: controller.signal },
 			);
-			const run: LastRun = { id: crypto.randomUUID(), startedAt, finishedAt: new Date().toISOString(), accounts, results };
-			await updateJsonFile<Record<string, LastRun>, void>(RUNS, {}, (runs) => void (runs[targetId] = run));
+			const headers = { shared: secrets.shared?.header, accounts: Object.fromEntries(accounts.map(({ id }) => [id, secrets.accounts[id].header])) };
+			const run: LastRun = { id: crypto.randomUUID(), startedAt, finishedAt: new Date().toISOString(), accounts, results, baseUrl: target.baseUrl, headers };
+			await updateJsonFile<Record<string, LastRun>, void>(RUNS, {}, (runs) => {
+				const old = runs[targetId];
+				const previous = old?.baseUrl === target.baseUrl ? { finishedAt: old.finishedAt, leaks: listLeaks(old.results) } : undefined;
+				runs[targetId] = { ...run, previous };
+			});
 		} catch (error) {
 			attempts.set(targetId, explain(error, controller.signal));
 		} finally {

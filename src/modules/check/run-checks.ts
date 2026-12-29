@@ -1,6 +1,6 @@
 import { judgeAccess } from "./judge-access";
 import { findErrorDetails, findSecretFields } from "./scan-reply";
-import { type Account, type CheckResult, type Endpoint, type Finding, GUEST, type LoginConfig, type Persona, type Reply, type Send, whoMaySee } from "./types";
+import { type Account, type CheckResult, type Endpoint, type Finding, GUEST, type LoginConfig, type Persona, type Proof, type Reply, type Send, whoMaySee } from "./types";
 
 export const LOGIN_ATTEMPTS = 10;
 export const BAD_ID = "bukan-angka";
@@ -54,17 +54,23 @@ export async function runChecks({ endpoints, login, accounts, cors }: CheckPlan,
 		const allowed = whoMaySee(endpoint.allowed, accounts);
 		const replies: Record<Persona, Reply> = {};
 		for (const persona of personas) replies[persona] = await call({ persona, method, ...target });
-		const all = Object.values(replies);
-		if (needsBadId) all.push(await call({ persona: personas[0], method, ...fillId(endpoint, BAD_ID) }));
+		const asked = personas.map((persona) => ({ request: { persona, method, ...target }, reply: replies[persona] }));
+		if (needsBadId) {
+			const request = { persona: personas[0], method, ...fillId(endpoint, BAD_ID) };
+			asked.push({ request, reply: await call(request) });
+		}
+		const all = asked.map(({ reply }) => reply);
+		/** Bukti diambil dari permintaan pertama yang memperlihatkan masalahnya. */
+		const proofOf = (index: number): Proof => ({ ...asked[index].request, status: asked[index].reply.status });
 
 		const { access, findings, reason } = judgeAccess({ ...endpoint, allowed }, replies, accounts);
 		const fields = all.map(findSecretFields);
 		const secret = [...new Set(fields.flatMap((item) => item.secret))];
 		const doubtful = [...new Set(fields.flatMap((item) => item.doubtful))];
 		const details = [...new Set(all.flatMap(findErrorDetails))];
-		const everything: Finding[] = [...findings];
-		if (secret.length > 0) everything.push({ slug: "exposed-fields", detail: `Kolom ${secret.join(", ")} ikut terkirim` });
-		if (details.length > 0) everything.push({ slug: "error-details", detail: `Pesan error memuat ${details.join(", ")}` });
+		const everything: Finding[] = findings.map((finding) => ({ ...finding, proof: proofOf(personas.indexOf(finding.persona as Persona)) }));
+		if (secret.length > 0) everything.push({ slug: "exposed-fields", detail: `Kolom ${secret.join(", ")} ikut terkirim`, proof: proofOf(fields.findIndex((item) => item.secret.length > 0)) });
+		if (details.length > 0) everything.push({ slug: "error-details", detail: `Pesan error memuat ${details.join(", ")}`, proof: proofOf(all.findIndex((reply) => findErrorDetails(reply).length > 0)) });
 
 		const doubt = doubtful.length > 0 ? `Ada kolom ${doubtful.join(", ")}. Pastikan memang untuk pengguna itu.` : undefined;
 		const why = [reason, doubt].filter(Boolean).join(" ") || undefined;
@@ -85,9 +91,10 @@ export async function runChecks({ endpoints, login, accounts, cors }: CheckPlan,
 		const persona = endpoint.allowed.find((id) => id !== GUEST) ?? personas[0];
 		const target = fillId(endpoint);
 		const base = { endpointId: null, label: `Izin situs lain (CORS), dicoba di ${target.path}`, allowed: [], access: {} };
-		const { cors: answer, problem } = await call({ persona, method: endpoint.method, ...target, origin: FOREIGN_ORIGIN });
+		const request = { persona, method: endpoint.method, ...target, origin: FOREIGN_ORIGIN };
+		const { cors: answer, problem, status } = await call(request);
 		if (problem) return { ...base, verdict: "unclear", findings: [], reason: "Server tidak menjawab dengan benar." };
-		if (answer?.credentials && answer.origin === FOREIGN_ORIGIN) return { ...base, verdict: "leaky", findings: [{ slug: "open-cors", detail: "Situs mana pun boleh membaca balasan memakai sesi pengguna" }] };
+		if (answer?.credentials && answer.origin === FOREIGN_ORIGIN) return { ...base, verdict: "leaky", findings: [{ slug: "open-cors", detail: "Situs mana pun boleh membaca balasan memakai sesi pengguna", proof: { ...request, status } }] };
 		return { ...base, verdict: "safe", findings: [] };
 	}
 

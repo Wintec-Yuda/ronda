@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AssistantState } from "@/modules/assistant/assistant.schema";
 import { isOnlineTarget } from "@/modules/target/proof-url";
+import { Results } from "../results";
 import { Button } from "../ui";
 import { AccountsForm } from "./accounts-form";
 import { api, type ApiError, type RunState, type TargetDetail, toApiError } from "./api";
@@ -13,17 +14,33 @@ import { EndpointList } from "./endpoint-list";
 import { FormError } from "./form-error";
 import { LoginForm } from "./login-form";
 import { ProofForm } from "./proof-form";
-import { RunPanel } from "./run-panel";
+import { RunBar, Setup } from "./run-panel";
 import { TargetForm } from "./target-form";
 import { useSubmit } from "./use-submit";
 
 const POLL_MS = 1000;
+const TABS = ["results", "endpoints", "accounts", "assistant", "settings"] as const;
+type Tab = (typeof TABS)[number];
+
+/** Tab yang terbuka disimpan di URL, jadi tombol kembali dan muat ulang tetap benar. */
+function useTab(): Tab {
+	const hash = useSyncExternalStore(
+		(onChange) => {
+			window.addEventListener("hashchange", onChange);
+			return () => window.removeEventListener("hashchange", onChange);
+		},
+		() => window.location.hash.slice(1),
+		() => "",
+	);
+	return TABS.find((tab) => tab === hash) ?? "results";
+}
 
 export function TargetPage({ id }: { id: string }) {
 	const [target, setTarget] = useState<TargetDetail | null>(null);
 	const [run, setRun] = useState<RunState | null>(null);
 	const [assistant, setAssistant] = useState<AssistantState | null>(null);
 	const [error, setError] = useState<ApiError | null>(null);
+	const tab = useTab();
 
 	const reload = useCallback(async () => {
 		try {
@@ -73,51 +90,80 @@ export function TargetPage({ id }: { id: string }) {
 
 	const isOnline = isOnlineTarget(target.baseUrl);
 	const form = { disabled: isRunning || isAiWorking, onSaved: reload };
-	const aiSection = (
-		<Section id="assistant" title="Dibantu AI" note={assistant.explanation ? undefined : "Opsional. AI menyusun daftar alamatnya, kamu menyetujui, Ronda memeriksa, lalu AI menjelaskan hasilnya."}>
-			<AssistantPanel target={target} assistant={assistant} disabled={isRunning} onChange={setAssistant} />
-		</Section>
-	);
+	const labels: Record<Tab, string> = { results: "Hasil", endpoints: `Alamat ${target.endpoints.length}`, accounts: `Akun uji ${target.accounts.length}`, assistant: "Dibantu AI", settings: "Pengaturan" };
+	const last = run.last;
 	return (
 		<div>
 			{back}
-			<h1 className="mt-3 text-4xl font-bold tracking-tight text-balance">{target.name}</h1>
-			<p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-				<span className="rounded bg-code px-2 py-0.5 font-medium">{isOnline ? "Online" : "Lokal"}</span>
-				<span className="font-mono break-all">{target.baseUrl}</span>
-			</p>
-			<div className="mt-8">
-				<RunPanel target={target} run={run} onRun={setRun} />
+			<div className="mt-3 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
+				<div className="min-w-0">
+					<h1 className="text-4xl font-bold tracking-tight text-balance">{target.name}</h1>
+					<p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+						<span className="rounded bg-code px-2 py-0.5 font-medium">{isOnline ? "Online" : "Lokal"}</span>
+						<span className="font-mono break-all">{target.baseUrl}</span>
+					</p>
+				</div>
+				<RunBar target={target} run={run} disabled={isAiWorking} onRun={setRun} />
 			</div>
-			{assistant.explanation && aiSection}
-			{isOnline && (
-				<Section id="server" title="Kepemilikan server" note="Hanya server milikmu yang boleh diperiksa. Pemeriksaan online hanya memakai GET, paling cepat dua permintaan per detik.">
-					<ProofForm target={target} {...form} />
+			<nav aria-label="Bagian target" className="mt-8 flex overflow-x-auto border-b border-line">
+				{TABS.map((name) => (
+					<a key={name} href={`#${name}`} aria-current={tab === name ? "page" : undefined} className="flex min-h-11 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium whitespace-nowrap text-muted -outline-offset-2 hover:text-fg aria-[current=page]:border-accent aria-[current=page]:text-fg sm:px-4">
+						{labels[name]}
+						{name === "assistant" && (assistant.stage === "review" || isAiWorking) && <span className={`size-2 rounded-full bg-lamp ${isAiWorking ? "animate-pulse motion-reduce:animate-none" : ""}`} role="img" aria-label={isAiWorking ? "sedang bekerja" : "menunggu persetujuanmu"} />}
+					</a>
+				))}
+			</nav>
+
+			{/* Tab disembunyikan, bukan dibuang, supaya isian yang belum disimpan tidak hilang. */}
+			<Panel tab="results" current={tab}>
+				{last ? <Results results={last.results} accounts={last.accounts} target={target.name} baseUrl={last.baseUrl} headers={last.headers} previous={last.previous} finishedAt={last.finishedAt} advice={assistant.explanation?.items} /> : <Setup target={target} />}
+			</Panel>
+			<Panel tab="endpoints" current={tab}>
+				<Section title="Alamat yang diperiksa" note="Untuk tiap alamat, tentukan siapa yang seharusnya boleh melihat isinya.">
+					<EndpointList target={target} {...form} />
 				</Section>
-			)}
-			<Section id="accounts" title="Akun uji" note="Ronda membuka alamat yang sama sebagai tiap akun, lalu membandingkan hasilnya. Token disimpan di laptop ini saja dan tidak pernah ditampilkan lagi. Pakai akun uji, bukan akun asli.">
-				<AccountsForm target={target} {...form} />
-			</Section>
-			{!assistant.explanation && aiSection}
-			<Section id="endpoints" title="Alamat yang diperiksa">
-				<EndpointList target={target} {...form} />
-			</Section>
-			{!isOnline && (
-				<Section title="Batas percobaan login" note="Opsional.">
-					<LoginForm target={target} {...form} />
+				{!isOnline && (
+					<Section title="Batas percobaan login" note="Opsional. Ronda mencoba 10 password acak, lalu melihat apakah servermu menghentikannya.">
+						<LoginForm target={target} {...form} />
+					</Section>
+				)}
+			</Panel>
+			<Panel tab="accounts" current={tab}>
+				<Section title="Akun uji" note="Ronda membuka alamat yang sama sebagai tiap akun, lalu membandingkan hasilnya. Token disimpan di laptop ini saja dan tidak pernah ditampilkan lagi. Pakai akun uji, bukan akun asli.">
+					<AccountsForm target={target} {...form} />
 				</Section>
-			)}
-			<Section title="Pengaturan target">
-				<TargetForm target={target} {...form} />
-				<DeleteTarget target={target} disabled={isRunning} />
-			</Section>
+			</Panel>
+			<Panel tab="assistant" current={tab}>
+				<Section title="Dibantu AI" note={assistant.explanation ? undefined : "Opsional. AI menyusun daftar alamatnya, kamu menyetujui, Ronda memeriksa, lalu AI menjelaskan hasilnya."}>
+					<AssistantPanel target={target} assistant={assistant} disabled={isRunning} onChange={setAssistant} />
+				</Section>
+			</Panel>
+			<Panel tab="settings" current={tab}>
+				{isOnline && (
+					<Section title="Kepemilikan server" note="Hanya server milikmu yang boleh diperiksa. Pemeriksaan online hanya memakai GET, paling cepat dua permintaan per detik.">
+						<ProofForm target={target} {...form} />
+					</Section>
+				)}
+				<Section title="Nama dan alamat server">
+					<TargetForm target={target} {...form} />
+					<DeleteTarget target={target} disabled={isRunning} />
+				</Section>
+			</Panel>
 		</div>
 	);
 }
 
-function Section({ id, title, note, children }: { id?: string; title: string; note?: string; children: ReactNode }) {
+function Panel({ tab, current, children }: { tab: Tab; current: Tab; children: ReactNode }) {
 	return (
-		<section id={id} className="mt-12 scroll-mt-4 border-t border-line pt-8">
+		<div hidden={tab !== current} className="space-y-12 pt-8">
+			{children}
+		</div>
+	);
+}
+
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+	return (
+		<section>
 			<h2 className="text-xl font-bold tracking-tight">{title}</h2>
 			{note && <p className="mt-1 max-w-2xl text-sm text-muted">{note}</p>}
 			<div className="mt-4">{children}</div>

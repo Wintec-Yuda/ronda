@@ -42,6 +42,8 @@ run
   error         alasan jika failed
   started_at, finished_at
   accounts      salinan daftar akun saat itu
+  base_url, headers  alamat server dan nama header tiap akun saat itu, tanpa isinya. Untuk menulis perintah bukti
+  previous      waktu dan daftar kebocoran pemeriksaan sebelumnya, hanya kalau alamat servernya sama
   results       banyak
 
 result (satu per alamat, ditambah satu untuk CORS dan satu untuk login)
@@ -49,7 +51,8 @@ result (satu per alamat, ditambah satu untuk CORS dan satu untuk login)
   label         path yang sudah berisi id, misalnya /orders/42
   access        per id akun dan guest: bisa, kosong, ditolak, atau tidak jelas
   verdict       safe, leaky, unclear, not_checked
-  findings      banyak: { slug, persona, detail }
+  findings      banyak: { slug, persona, detail, proof }
+                proof: { persona, method, path, body, origin, status }, permintaan yang memperlihatkan masalahnya
   reason        penjelasan jika unclear
   detail hanya berisi nama kolom atau jenis bocoran, tidak pernah isinya.
 

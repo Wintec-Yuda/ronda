@@ -61,6 +61,11 @@ Bagian yang tidak diisi, misalnya login, ditulis "tidak diperiksa", bukan aman.
 ## Tingkat temuan
 Kritis: other-users-data, guest-access. Tinggi: exposed-fields, open-cors. Sedang: login-limit, error-details.
 
+## Perbandingan dengan pemeriksaan sebelumnya
+- Baru: kebocoran yang tidak ada di pemeriksaan sebelumnya.
+- Beres: alamat yang sama sekarang aman, dan akun yang tadinya melihat masih diuji dan masih tidak boleh.
+- Selain itu tidak disebut beres. Alamat server yang berbeda tidak dibandingkan.
+
 ## Batas saat memanggil target
 |                 | Lokal                                              | Online                                             |
 | --------------- | -------------------------------------------------- | -------------------------------------------------- |

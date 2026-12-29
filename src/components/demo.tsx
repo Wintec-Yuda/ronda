@@ -3,14 +3,15 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { runChecks } from "@/modules/check/run-checks";
-import { type CheckResult, nameOf } from "@/modules/check/types";
+import type { CheckResult } from "@/modules/check/types";
 import { createShop, SHOP_ACCOUNTS, SHOP_ENDPOINTS, SHOP_LOGIN, type ShopVersion } from "@/modules/sample-shop/shop";
+import { RuleMatrix } from "./matrix";
 import { Results } from "./results";
 import { Button } from "./ui";
 
-const VERSIONS: { value: ShopVersion; label: string; note: string }[] = [
-	{ value: "leaky", label: "Versi bocor", note: "Lima celah sengaja dipasang." },
-	{ value: "safe", label: "Versi aman", note: "Celahnya sudah ditutup." },
+const VERSIONS: { value: ShopVersion; label: string }[] = [
+	{ value: "leaky", label: "Versi bocor" },
+	{ value: "safe", label: "Versi aman" },
 ];
 
 export function Demo() {
@@ -61,54 +62,39 @@ function DemoView({ version, checked, onVersion, onChecked }: ViewProps) {
 
 	return (
 		<div>
-			<fieldset>
-				<legend className="text-lg font-semibold">Coba di API contoh</legend>
-				<div className="mt-3 grid gap-3 sm:grid-cols-2">
-					{VERSIONS.map(({ value, label, note }) => (
-						<label key={value} className="flex cursor-pointer gap-3 rounded-lg border border-line bg-surface p-4 has-checked:border-accent has-checked:ring-1 has-checked:ring-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
-							<input type="radio" name="version" value={value} checked={version === value} onChange={() => onVersion(value)} className="mt-1 accent-accent" />
-							<span>
-								<span className="font-semibold">{label}</span>
-								<span className="block text-sm text-muted">{note}</span>
-							</span>
-						</label>
-					))}
-				</div>
-			</fieldset>
-
-			<div className="mt-6 flex flex-wrap items-center gap-4">
-				<Button onClick={run} disabled={state === "running"}>
-					{results ? "Periksa lagi" : "Periksa"}
+			<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+				<fieldset>
+					<legend className="text-lg font-semibold">Coba di API contoh</legend>
+					<div className="mt-3 inline-flex rounded-md border border-line bg-surface p-1">
+						{VERSIONS.map(({ value, label }) => (
+							<label key={value} className="flex min-h-11 cursor-pointer items-center rounded px-4 text-sm font-medium text-muted has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent">
+								<input type="radio" name="version" value={value} checked={version === value} onChange={() => onVersion(value)} className="sr-only" />
+								{label}
+							</label>
+						))}
+					</div>
+				</fieldset>
+				<Button onClick={run} disabled={state === "running"} className="px-6">
+					{results ? "Periksa lagi" : "Periksa sekarang"}
 				</Button>
-				{state === "failed" ? (
-					<p role="alert" className="text-sm text-leak">
-						Pemeriksaan gagal dijalankan. Coba lagi.
-					</p>
+			</div>
+			{state === "failed" && (
+				<p role="alert" className="mt-4 text-sm text-leak">
+					Pemeriksaan gagal dijalankan. Coba lagi.
+				</p>
+			)}
+			<div className="mt-6">
+				{results ? (
+					<Results results={results} accounts={SHOP_ACCOUNTS} target={`Toko Contoh, ${version === "safe" ? "versi aman" : "versi bocor"}`} />
 				) : (
-					!results && <p className="text-sm text-muted">Ronda akan membuka 8 alamat sebagai Ani, Budi, dan tamu, lalu mencoba login.</p>
+					<>
+						<p className="mb-3 text-muted">
+							Ini aturannya: siapa yang boleh melihat apa. {version === "safe" ? "Di versi ini semuanya dipatuhi." : "Di versi ini ada lima celah."} Periksa untuk melihat kenyataannya.
+						</p>
+						<RuleMatrix endpoints={SHOP_ENDPOINTS} accounts={SHOP_ACCOUNTS} />
+					</>
 				)}
 			</div>
-
-			<div className="mt-10">{results ? <Results results={results} accounts={SHOP_ACCOUNTS} target={`Toko Contoh, ${version === "safe" ? "versi aman" : "versi bocor"}`} /> : <Rules />}</div>
 		</div>
-	);
-}
-
-function Rules() {
-	return (
-		<section aria-labelledby="rules-title">
-			<h2 id="rules-title" className="text-lg font-semibold">
-				Siapa yang boleh melihat apa
-			</h2>
-			<ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
-				{SHOP_ENDPOINTS.map(({ id, path, sampleId, allowed, note }) => (
-					<li key={id} className="grid gap-x-4 gap-y-0.5 px-4 py-3 text-sm sm:grid-cols-[11rem_1fr_auto]">
-						<span className="font-mono">{path.replace("{id}", sampleId ?? "")}</span>
-						<span className="text-muted">{note}</span>
-						<span className="font-medium">{allowed.length > SHOP_ACCOUNTS.length ? "Semua orang" : allowed.map((persona) => nameOf(SHOP_ACCOUNTS, persona)).join(", ")}</span>
-					</li>
-				))}
-			</ul>
-		</section>
 	);
 }

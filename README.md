@@ -22,7 +22,8 @@ Yang dicari: data orang lain terbuka, tamu masuk tanpa login, kolom rahasia ikut
 2. Tambah target, misalnya `http://localhost:3000` atau `https://api.domainmu.com`. API online perlu dipasangi satu file kecil dulu, sebagai bukti bahwa itu milikmu.
 3. Tambah akun uji, sebaiknya dua, dengan nama bebas. Tokennya disalin dari tab Network di browser setelah masuk.
 4. Isi alamatnya dan siapa yang boleh melihat. Bisa diketik, diimpor dari OpenAPI, atau disusun AI.
-5. Klik **Periksa**. Kalau ada yang bocor, perbaiki, lalu periksa lagi.
+5. Klik **Periksa**. Hasilnya tabel akun x alamat. Buka barisnya untuk melihat bukti dan perintah untuk mengulanginya.
+6. Perbaiki, lalu periksa lagi. Ronda menyebut mana yang beres dan mana yang baru. Laporannya bisa diunduh.
 
 Token dan hasil ada di folder `.ronda/`, tidak masuk git.
 

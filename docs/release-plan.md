@@ -20,6 +20,8 @@ M5 Versi general    akun bebas, API online dengan bukti, OpenAPI, tingkat temuan
                     Selesai kalau: data versi lama tetap terbaca, dan API online tanpa bukti tidak pernah menerima token.
 M6 Dibantu AI       alur LangGraph dengan persetujuan (S10)
                     Selesai kalau: alur penuh jalan dengan AI sungguhan, dan semuanya tetap bisa dipakai tanpa key.
+M7 Tabel dan bukti  tabel akun x alamat, perintah bukti, perbandingan, laporan, halaman target bertab (S7)
+                    Selesai kalau: setiap perintah bukti benar-benar mengulang kebocorannya, dan mengganti versi bocor ke aman tertulis beres.
 
 Setiap milestone ditunjukkan dulu sebelum lanjut.
 
@@ -42,3 +44,4 @@ Kembalikan ke deploy sebelumnya. Tidak ada data yang perlu dipulihkan.
   Yang belum diperiksa: fungsi yang mengubah data, foto, dan server Supabase yang sebenarnya.
 - M5 selesai lewat tes otomatis dan browser. API online baru dites dengan server tiruan, belum dengan server sungguhan.
 - M6 selesai: alur penuh jalan dengan Gemini sungguhan pada Toko Contoh.
+- M7 selesai: 4 perintah bukti dijalankan dan semuanya mengulang kebocorannya. Bocor ke aman: 4 beres. Aman ke bocor: 4 baru.

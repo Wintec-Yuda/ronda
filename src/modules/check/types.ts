@@ -32,7 +32,9 @@ export const ACCESS_LABELS: Record<Access, string> = { open: "bisa", empty: "kos
 
 export type FindingSlug = "other-users-data" | "guest-access" | "exposed-fields" | "login-limit" | "error-details" | "open-cors";
 /** detail hanya berisi nama kolom atau jenis bocoran, tidak pernah isinya. */
-export type Finding = { slug: FindingSlug; persona?: Persona; detail: string };
+export type Finding = { slug: FindingSlug; persona?: Persona; detail: string; proof?: Proof };
+/** Permintaan yang memperlihatkan temuannya, supaya bisa diulang sendiri. Tidak memuat token atau isi balasan. */
+export type Proof = { persona: Persona; method: "GET" | "POST"; path: string; body?: string; origin?: string; status: number };
 
 export type Verdict = "leaky" | "unclear" | "safe" | "not_checked";
 export const VERDICT_LABELS: Record<Verdict, string> = { leaky: "Bocor", unclear: "Belum jelas", safe: "Aman", not_checked: "Tidak diperiksa" };
