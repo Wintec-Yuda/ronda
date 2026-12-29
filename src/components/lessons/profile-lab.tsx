@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { type Body, isEditable, PROFILE, type ProfileInput, type ProfileKey, type ProfileReply, readBody } from "@/modules/lessons/mass-assignment/profile";
+import { type FlatBody, readBody } from "@/modules/lessons/flat-body";
+import { isEditable, PROFILE, type ProfileInput, type ProfileKey, type ProfileReply } from "@/modules/lessons/mass-assignment/profile";
 import { Lab, LabForm, Received, Typed, type Verdict, VerdictBox } from "./lab";
 
 const LABELS: Record<ProfileKey, string> = { name: "Nama", address: "Alamat", role: "Peran", balance: "Saldo" };
 const KEYS = Object.keys(PROFILE) as ProfileKey[];
-const show = (key: ProfileKey, value: Body[string]) => (key === "balance" && typeof value === "number" ? `Rp${value.toLocaleString("id-ID")}` : String(value));
+const show = (key: ProfileKey, value: FlatBody[string]) => (key === "balance" && typeof value === "number" ? `Rp${value.toLocaleString("id-ID")}` : String(value));
 
 type Sent = { text: string; reply: ProfileReply };
 

@@ -2,10 +2,10 @@
 Format: path, isi -> aksi (story)
 
 ## Belajar, satu tes satu waktu
-/                    daftar 13 tes -> buka pelajaran
+/                    daftar 19 tes -> buka pelajaran
 /lessons/:slug       satu layar satu langkah: Kenali, Serang, Tahan, Perbaiki. Langkahnya tersimpan di URL (#attack)
                      -> isi, kirim, lihat hasil dan yang diterima server, lanjut, kembali
-                     Latihannya hanya jalan di mode laptop. slug: sql-injection, xss, rate-limit, cors, idor, token, admin-access, mass-assignment, csrf, ssrf, file-upload, data-exposure, security-headers
+                     Latihannya hanya jalan di mode laptop. slug: sql-injection, xss, rate-limit, cors, idor, token, admin-access, mass-assignment, csrf, ssrf, file-upload, data-exposure, security-headers, price-tampering, race-condition, payment-webhook, password-reset, prompt-injection, malicious-package
 
 ## Pemeriksa akses, online dan laptop
 /access              penjelasan singkat, pilihan versi, daftar alamat dan aturannya, hasil, batas alat ini

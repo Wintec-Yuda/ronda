@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ATTACKS, PROFILE, readBody } from "./profile";
+import { readBody } from "../flat-body";
+import { ATTACKS, PROFILE } from "./profile";
 import { saveProfile } from "./save-profile";
 
 const save = (version: "leaky" | "safe", text: string) => saveProfile({ version, body: readBody(text)! });

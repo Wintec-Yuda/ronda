@@ -17,4 +17,10 @@ export const LESSONS: Lesson[] = [
 	lesson("file-upload", "Unggah file", "File berbahaya diterima?"),
 	lesson("data-exposure", "Data bocor", "Password, key, atau file .env ikut terbuka?"),
 	lesson("security-headers", "Header keamanan", "Perlindungan dasar browser sudah dipasang?"),
+	lesson("price-tampering", "Akal-akalan harga", "Pembeli bisa menentukan harganya sendiri?"),
+	lesson("race-condition", "Klik bersamaan", "Voucher sekali pakai bisa dipakai lima kali?"),
+	lesson("payment-webhook", "Notifikasi pembayaran", "Orang bisa mengaku sudah lunas tanpa membayar?"),
+	lesson("password-reset", "Lupa password", "Link ganti password bisa ditebak orang lain?"),
+	lesson("prompt-injection", "Prompt injection", "Asisten AI bisa ditipu lewat tulisan biasa?"),
+	lesson("malicious-package", "Paket berbahaya", "Salah ketik nama paket bisa membocorkan .env?"),
 ];

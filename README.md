@@ -1,6 +1,6 @@
 # Ronda
 
-Belajar pentesting, satu tes satu waktu. Tiap tes punya empat langkah: kenali, serang toko contoh, lihat versi yang menahannya, lalu perbaiki kodemu. Isinya 13 tes: **SQL injection**, **XSS**, **rate limit**, **CORS**, **IDOR**, **login dan token**, **hak admin**, **mass assignment**, **CSRF**, **SSRF**, **unggah file**, **data bocor**, dan **header keamanan**. Jalankan `npm run local`, lalu buka http://127.0.0.1:3600.
+Belajar pentesting, satu tes satu waktu. Tiap tes punya empat langkah: kenali, serang toko contoh, lihat versi yang menahannya, lalu perbaiki kodemu. Isinya 19 tes: **SQL injection**, **XSS**, **rate limit**, **CORS**, **IDOR**, **login dan token**, **hak admin**, **mass assignment**, **CSRF**, **SSRF**, **unggah file**, **data bocor**, **header keamanan**, **akal-akalan harga**, **klik bersamaan**, **notifikasi pembayaran**, **lupa password**, **prompt injection**, dan **paket berbahaya**. Jalankan `npm run local`, lalu buka http://127.0.0.1:3600.
 
 Serangannya hanya mengenai data karangan: database dan login contoh di memori, dan halaman di bingkai terkurung tanpa akses internet.
 
